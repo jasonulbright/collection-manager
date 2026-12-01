@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Run query rule changes, saved query changes, new, copy, delete and evaluate collection, and the reads that follow them, in the background behind a progress dialog with Cancel.
+- Closing Edit Membership during a member change waits for the change. The log names the members that were not removed.
+
+### Added
+
+- Tooltips for the dialog buttons and the expanded query box that had none.
+
 ## [2026.11.24.0036] - 2026-11-24
 
 ## 1 correction: validation runs on the site
