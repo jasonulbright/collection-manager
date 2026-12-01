@@ -6,10 +6,16 @@
 
 - Run query rule changes, saved query changes, new, copy, delete and evaluate collection, and the reads that follow them, in the background behind a progress dialog with Cancel.
 - Closing Edit Membership during a member change waits for the change. The log names the members that were not removed.
+- The window thread makes no connection to the site after Connect or Refresh. The background sessions connect themselves.
 
 ### Added
 
 - Tooltips for the dialog buttons and the expanded query box that had none.
+- A tooltip for the list of query rules.
+
+### Fixed
+
+- A delete that did not delete the collection now says so in the log.
 
 ## [2026.11.24.0036] - 2026-11-24
 

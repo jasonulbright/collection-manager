@@ -778,7 +778,8 @@ function Update-SiteSavedQueryList {
 # =============================================================================
 # A change to the site runs in a runspace of its own behind the work dialog of SuiteCommon (Invoke-SuiteUiWork). The
 # dialog has Cancel. A call that changes the site is never stopped in the middle: when Cancel comes after the call
-# started, the call finishes and the log says so. -ReadOnly work is dropped at once on Cancel.
+# started, the call is not stopped. This function does not know the outcome: the caller reports what changed from the
+# real result. -ReadOnly work is dropped at once on Cancel.
 $script:SiteActionRunspace = $null
 
 function Invoke-SiteAction {
@@ -805,7 +806,7 @@ function Invoke-SiteAction {
     }
     if ($work.Error) { throw $work.Error }
     if ($work.CancelRequested -and -not $ReadOnly) {
-        Add-LogLine ('{0}: Cancel was selected after the call to the site started. The call finished and the change was made.' -f $Title)
+        Add-LogLine ('{0}: Cancel was selected after the call to the site started. The call was not stopped.' -f $Title)
     }
     return $work.Result
 }
@@ -888,9 +889,9 @@ function Save-NewSiteSavedQuery {
         }
         $script:LoadedSiteSavedQueryId = [string]$query.QueryID
         $script:SelectedSiteSavedQueryId = [string]$query.QueryID
+        Add-LogLine ('Saved "{0}" to the site.' -f $query.Name)
         if (Sync-SiteSavedQueryCache -SelectQueryId ([string]$query.QueryID)) {
             $txtWqlValidation.Text = ('Saved "{0}" to the site. Load it later or use Add Rule for a collection.' -f $query.Name)
-            Add-LogLine $txtWqlValidation.Text
         }
         return $true
     } catch {
@@ -936,9 +937,9 @@ function Update-SelectedSiteSavedQuery {
         }
         $script:LoadedSiteSavedQueryId = [string]$query.QueryID
         $script:SelectedSiteSavedQueryId = [string]$query.QueryID
+        Add-LogLine ('Updated saved site query "{0}".' -f $query.Name)
         if (Sync-SiteSavedQueryCache -SelectQueryId ([string]$query.QueryID)) {
             $txtWqlValidation.Text = ('Updated saved site query "{0}".' -f $query.Name)
-            Add-LogLine $txtWqlValidation.Text
         }
         return $true
     } catch {
@@ -976,9 +977,9 @@ function Remove-SelectedSiteSavedQuery {
         $txtSavedQueryComment.Clear()
         $txtSavedQueryTargetClass.Clear()
         $txtSavedQueryLimitId.Clear()
+        Add-LogLine ('Deleted saved site query "{0}".' -f $query.Name)
         if (Sync-SiteSavedQueryCache -SelectQueryId '') {
             $txtWqlValidation.Text = ('Deleted saved site query "{0}".' -f $query.Name)
-            Add-LogLine $txtWqlValidation.Text
         }
         return $true
     } catch {
@@ -1227,18 +1228,6 @@ function Invoke-ConnectSite {
             $script:BgInvokeHandle = $null
 
             $connected = [bool]$script:BgState.Result -and -not $script:BgState.ErrorMsg
-            if ($connected) {
-                # Each runspace owns its CMSite drive. Mirror the verified site
-                # session into the UI runspace so collection actions can run.
-                try {
-                    $connected = [bool](Connect-CMSite -SiteCode $global:Prefs.SiteCode -SMSProvider $global:Prefs.SMSProvider)
-                    if (-not $connected) { throw 'The UI session could not connect to the configured site.' }
-                } catch {
-                    $script:BgState.ErrorMsg = $_.Exception.Message
-                    $connected = $false
-                }
-            }
-
             $script:IsConnected = $connected
             $btnConnect.Content = if ($connected) { 'Test Connection' } else { 'Connect Site' }
             $progressOverlay.Visibility = [System.Windows.Visibility]::Collapsed
@@ -1377,16 +1366,6 @@ function Invoke-Refresh {
                 $btnConnect.IsEnabled = $true
                 $btnRefresh.IsEnabled = $true
                 $script:IsConnected = [bool]$script:BgState.Connected
-                if ($script:IsConnected) {
-                    try {
-                        if (-not (Connect-CMSite -SiteCode $global:Prefs.SiteCode -SMSProvider $global:Prefs.SMSProvider)) {
-                            throw 'The UI session could not connect to the configured site.'
-                        }
-                    } catch {
-                        $script:IsConnected = $false
-                        Add-LogLine ('UI-thread ConfigMgr connect: {0}' -f $_.Exception.Message)
-                    }
-                }
                 $btnConnect.Content = if ($script:IsConnected) { 'Test Connection' } else { 'Connect Site' }
                 Add-LogLine ('Refresh failed: {0}' -f $script:BgState.ErrorMsg)
                 Set-StatusText $(if ($script:IsConnected) { 'Connected, but the collection inventory could not be loaded.' } else { 'Refresh failed.' })
@@ -1441,21 +1420,6 @@ function Invoke-Refresh {
             $progressOverlay.Visibility = [System.Windows.Visibility]::Collapsed
             $btnConnect.IsEnabled = $true
             $btnRefresh.IsEnabled = $true
-
-            # Mirror the bg runspace's CM connection into the UI thread so per-
-            # action CM cmdlet calls from Add_Click handlers (New Collection,
-            # Add/Update/Remove rule, Apply Template, Remove, Evaluate, Edit
-            # Membership) resolve. CM cmdlets require the current location to
-            # be the site PSDrive, and Set-Location is per-runspace.
-            try {
-                if (-not (Connect-CMSite -SiteCode $global:Prefs.SiteCode -SMSProvider $global:Prefs.SMSProvider)) {
-                    throw 'The UI session could not connect to the configured site.'
-                }
-            } catch {
-                $script:IsConnected = $false
-                $btnConnect.Content = 'Connect Site'
-                Add-LogLine ('UI-thread ConfigMgr connect: {0}' -f $_.Exception.Message)
-            }
 
             Add-LogLine ('Loaded {0} collections. Loading the rules of each collection in the background.' -f @($script:RawCollections).Count)
             Start-RulesLoad
@@ -2884,6 +2848,7 @@ $btnRemoveColl.Add_Click({
             Add-LogLine ('Removed collection "{0}" ({1}).' -f $row.Name, $row.CollectionID)
             Invoke-Refresh
         }
+        else { Add-LogLine ('Collection "{0}" ({1}) was not deleted. The log file has the details.' -f $row.Name, $row.CollectionID) }
     } catch {
         Add-LogLine ('Remove failed: {0}' -f $_.Exception.Message)
     }

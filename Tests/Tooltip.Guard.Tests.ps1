@@ -22,6 +22,7 @@ BeforeDiscovery {
         @{ File = 'MainWindow.xaml'; Name = 'txtSavedQueryFilter' }
         @{ File = 'MainWindow.xaml'; Name = 'txtSavedQueryName' }
         @{ File = 'MainWindow.xaml'; Name = 'txtSavedQueryComment' }
+        @{ File = 'MainWindow.xaml'; Name = 'lstWqlRules' }
         @{ File = 'MainWindow.xaml'; Name = 'txtRuleName' }
         @{ File = 'MainWindow.xaml'; Name = 'txtWqlEditor' }
         @{ File = 'MainWindow.xaml'; Name = 'Tab:Operational' }
