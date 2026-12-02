@@ -51,6 +51,14 @@ BeforeAll {
         . ([scriptblock]::Create($text))
     }
     function Add-LogLine { param([string]$Text) $script:LogLines += $Text }
+    # The site read of the script runs in a background runspace behind a dialog. Here it runs in place, with the mocks.
+    function Invoke-SiteAction {
+        param($Title, $Message, [scriptblock]$ScriptBlock, [object[]]$ArgumentList = @(), [switch]$ReadOnly, $Owner)
+        $null = $Title, $Message, $ReadOnly, $Owner
+        $state = @{}
+        & $ScriptBlock $state @ArgumentList
+        return $state['Result']
+    }
     function Update-StatusBarSummary { }
 }
 

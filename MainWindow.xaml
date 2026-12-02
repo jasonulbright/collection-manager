@@ -620,7 +620,7 @@
                         <Border Grid.Row="2" BorderThickness="1"
                                 BorderBrush="{DynamicResource MahApps.Brushes.Gray8}"
                                 Background="{DynamicResource MahApps.Brushes.ThemeBackground}">
-                            <ListBox x:Name="lstWqlRules" FontSize="12" BorderThickness="0"
+                            <ListBox x:Name="lstWqlRules" ToolTip="Select a query rule of the collection to load its name and WQL into the editor." FontSize="12" BorderThickness="0"
                                      Background="{DynamicResource MahApps.Brushes.ThemeBackground}"
                                      Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}"/>
                         </Border>
