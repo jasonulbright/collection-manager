@@ -1,28 +1,36 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.01.0037] - 2026-12-01
+
+## 19 changes: collection changes off the window thread, tooltips and fixes
 
 ### Changed
 
-- Run query rule changes, saved query changes, new, copy, delete and evaluate collection, and the reads that follow them, in the background behind a progress dialog with Cancel.
-- Closing Edit Membership during a member change waits for the change. The log names the members that were not removed.
-- The window thread makes no connection to the site after Connect or Refresh. The background sessions connect themselves.
+- Run query rule and saved query changes in the background with Cancel.
+- Run new, copy, delete and evaluate collection in the background with Cancel.
+- Run the reads that follow a collection change in the background.
+- Wait for a running member change when Edit Membership closes.
+- Log the members that were not removed.
+- Make no site connection on the window thread after Connect or Refresh.
 
 ### Added
 
-- Tooltips for the dialog buttons and the expanded query box that had none.
-- A tooltip for the list of query rules.
+- Add tooltips to the dialog buttons and the expanded query box.
+- Add a tooltip to the list of query rules.
 
 ### Fixed
 
-- A delete that did not delete the collection now says so in the log.
-- A write that is dropped because the window closed no longer says that nothing was changed.
-- Reject a handoff that is too deep to check or that is an array, and read and write one file for a relative path.
-- Report an error that a site action writes without stopping, with the result of the steps that finished.
-- Enter the site drive again when an earlier action left the location on another drive.
-- Drop a site action at once when Cancel is selected while the connection is made.
-- Dispose a background pipeline that was abandoned, after it stops.
+- Say in the log when a delete did not delete the collection.
+- Stop saying that nothing changed when a closing window drops a write.
+- Reject a handoff that is too deep to check.
+- Reject a handoff that is an array.
+- Read and write one file for a relative handoff path.
+- Report an error that a site action writes without stopping, with the finished steps.
+- Enter the site drive again when an earlier action left another drive current.
+- Drop a site action at once when Cancel is selected while connecting.
+- Dispose an abandoned background pipeline after it stops.
 - Stop the queued items of a read-only action at Cancel.
+- End the background session thread so the process no longer crashes on exit.
 
 ## [2026.11.24.0036] - 2026-11-24
 
