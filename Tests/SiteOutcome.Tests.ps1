@@ -50,6 +50,58 @@ Describe 'The shared line after a late Cancel states no change' {
     }
 }
 
+Describe 'Invoke-SiteAction states the cancel and the error of the call' {
+    BeforeEach {
+        $script:SoLog = New-Object System.Collections.Generic.List[string]
+        . ([scriptblock]::Create((Get-ShellFunction -Name 'Invoke-SiteAction').Extent.Text))
+        function Invoke-SuiteUiWork {
+            param($Owner, $Runspace, $Title, $Message, $ScriptBlock, $ArgumentList, [switch]$ReadOnly, $SiteCode, $SMSProvider)
+            $null = $Owner, $Runspace, $Title, $Message, $ScriptBlock, $ArgumentList, $ReadOnly, $SiteCode, $SMSProvider
+            return $script:SoWork
+        }
+        $script:SiteActionRunspace = [pscustomobject]@{ RunspaceStateInfo = [pscustomobject]@{ State = 'Opened' } }
+        $global:Prefs = @{ SiteCode = 'XYZ'; SMSProvider = 'provider.example' }
+        $window = $null
+    }
+
+    It 'says that nothing changed for dropped read-only work, and logs it once' {
+        $script:SoWork = [pscustomobject]@{ Result = $null; Error = $null; CancelRequested = $true; Abandoned = $true; NoSiteChange = $true; State = @{} }
+        { Invoke-SiteAction -ReadOnly -Title 'Read' -Message 'Working...' -ScriptBlock { } } | Should -Throw 'Cancelled. Nothing was changed.'
+        $script:SoLog.Count | Should -Be 1
+        $script:SoLog[0] | Should -Be 'Read: Cancelled. Nothing was changed.'
+    }
+
+    It 'says that nothing changed for a write that was dropped while the connection was made' {
+        $script:SoWork = [pscustomobject]@{ Result = $null; Error = $null; CancelRequested = $true; Abandoned = $true; NoSiteChange = $true; State = @{} }
+        { Invoke-SiteAction -Title 'Change' -Message 'Working...' -ScriptBlock { } } | Should -Throw 'Cancelled. Nothing was changed.'
+    }
+
+    It 'does not say that nothing changed for a write that was dropped after it could have reached the site' {
+        $script:SoWork = [pscustomobject]@{ Result = $null; Error = $null; CancelRequested = $true; Abandoned = $true; NoSiteChange = $false; State = @{} }
+        { Invoke-SiteAction -Title 'Change' -Message 'Working...' -ScriptBlock { } } | Should -Throw '*The result is not known*'
+        $script:SoLog.Count | Should -Be 1
+        $script:SoLog[0] | Should -Not -Match 'Nothing was changed'
+    }
+
+    It 'says that nothing changed when Cancel stopped the call before it started' {
+        $script:SoWork = [pscustomobject]@{ Result = $null; Error = $null; CancelRequested = $true; Abandoned = $false; NoSiteChange = $false; State = @{ Cancelled = $true } }
+        { Invoke-SiteAction -Title 'Change' -Message 'Working...' -ScriptBlock { } } | Should -Throw 'Cancelled before the call to the site. Nothing was changed.'
+        $script:SoLog.Count | Should -Be 1
+    }
+
+    It 'throws the error of the call and logs nothing' {
+        $script:SoWork = [pscustomobject]@{ Result = $null; Error = 'x'; CancelRequested = $false; Abandoned = $false; NoSiteChange = $false; State = @{} }
+        { Invoke-SiteAction -Title 'Change' -Message 'Working...' -ScriptBlock { } } | Should -Throw 'x'
+        $script:SoLog.Count | Should -Be 0
+    }
+
+    It 'logs no late-cancel line for read-only work that ended after Cancel' {
+        $script:SoWork = [pscustomobject]@{ Result = 'r'; Error = $null; CancelRequested = $true; Abandoned = $false; NoSiteChange = $false; State = @{} }
+        Invoke-SiteAction -ReadOnly -Title 'Read' -Message 'Working...' -ScriptBlock { } | Should -Be 'r'
+        $script:SoLog.Count | Should -Be 0
+    }
+}
+
 Describe 'Remove Collection states the real result' {
     BeforeEach { $script:SoLog = New-Object System.Collections.Generic.List[string]; $script:SoRefreshed = 0 }
 

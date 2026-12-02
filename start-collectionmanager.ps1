@@ -800,7 +800,11 @@ function Invoke-SiteAction {
         -ScriptBlock $ScriptBlock -ArgumentList $ArgumentList -ReadOnly:$ReadOnly `
         -SiteCode ([string]$global:Prefs.SiteCode) -SMSProvider ([string]$global:Prefs.SMSProvider)
     if ($work.Abandoned -or $work.State['Cancelled']) {
-        $cancelText = if ($work.Abandoned) { 'Cancelled. Nothing was changed.' } else { 'Cancelled before the call to the site. Nothing was changed.' }
+        # Dropped read-only work, and a Cancel while the connection was made, had not reached the site. A write that was
+        # dropped because the window closed can have changed the site, so the text does not say that nothing changed.
+        $cancelText = if ($work.Abandoned -and ($ReadOnly -or $work.NoSiteChange)) { 'Cancelled. Nothing was changed.' }
+        elseif ($work.Abandoned) { 'The window closed before the call ended. The result is not known. Check the site before you try again.' }
+        else { 'Cancelled before the call to the site. Nothing was changed.' }
         Add-LogLine ('{0}: {1}' -f $Title, $cancelText)
         throw $cancelText
     }
