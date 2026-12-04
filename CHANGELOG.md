@@ -1,5 +1,17 @@
 # Changelog
 
+## [2026.12.05.0038] - 2026-12-05
+
+## 5 fixes: the connection works with a site saved twice
+
+### Fixed
+
+- Connect when the ConfigMgr console saved one site twice.
+- Keep the site drive only when DNS confirms a short or full server name.
+- Name the site server in the connection log line.
+- Reconnect when the SUITE_CM_PROVIDER variable names another server.
+- Correct the 2026.12.01.0037 note: a write dropped while connecting can have read the site.
+
 ## [2026.12.01.0037] - 2026-12-01
 
 ## 19 changes: collection changes off the window thread, tooltips and fixes
