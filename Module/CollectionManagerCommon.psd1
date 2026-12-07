@@ -1,6 +1,6 @@
 @{
     RootModule        = 'CollectionManagerCommon.psm1'
-    ModuleVersion     = '2026.12.05.0038'
+    ModuleVersion     = '2026.12.07.0039'
     GUID              = '3f8e6a52-9d14-4c7b-b0e9-6a1d2c8f5b73'
     Author            = 'Jason Ulbright'
     Description       = 'Collection management and a local WQL editor for Configuration Manager device collections. Query validation runs the query on the site.'
