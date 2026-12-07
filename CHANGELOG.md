@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026.12.07.0039] - 2026-12-07
+
+## Drops 6 more secret names when site data is copied
+
+### Changed
+
+- Drop six more secret names from the shared site file copy.
+
 ## [2026.12.05.0038] - 2026-12-05
 
 ## 11 fixes: the connection works with a site saved twice
