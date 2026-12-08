@@ -227,8 +227,11 @@ function Get-CollectionRuleSet {
     # The rules are read here, when needed, not for every collection at once.
     $safeId = $CollectionId.Replace("'", "''")
     $c = @(Invoke-CMWmiQuery -Query ("SELECT * FROM SMS_Collection WHERE CollectionID = '{0}'" -f $safeId) -ErrorAction Stop) | Select-Object -First 1
-    $rules = @()
-    if ($c) { try { $rules = @($c.CollectionRules) } catch { $rules = @() } }
+    if (-not $c) { throw "Collection '$CollectionId' was not found or is not readable." }
+    $rulesProperty = $c.PSObject.Properties['CollectionRules']
+    if (-not $rulesProperty) { throw "Collection '$CollectionId' does not expose its membership rules." }
+    try { $rules = @($rulesProperty.get_Value()) }
+    catch { throw "Could not read membership rules for collection '$CollectionId': $($_.Exception.Message)" }
     return ConvertTo-CollectionRuleSet -Rules $rules
 }
 
@@ -599,6 +602,74 @@ function Add-DirectMember {
     Add-CMDeviceCollectionDirectMembershipRule -CollectionId $CollectionId -ResourceId $resourceId -ErrorAction Stop
     Write-Log "Added '$DeviceName' to collection $CollectionId"
     return $true
+}
+
+function ConvertTo-DirectMemberNameList {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][AllowEmptyString()][string]$Text)
+
+    $names = @($Text.Split([char[]]"`r`n", [System.StringSplitOptions]::RemoveEmptyEntries) | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $unique = New-Object 'System.Collections.Generic.List[string]'
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($name in $names) {
+        if ($name.Length -gt 16384) { throw 'A device name is too long.' }
+        if ($name.ToCharArray() | Where-Object { [char]::IsControl($_) }) { throw 'A device name contains a control character.' }
+        if ($seen.Add($name)) { $unique.Add($name) }
+    }
+    if ($unique.Count -eq 0) { throw 'Enter at least one device name.' }
+    if ($unique.Count -gt 200) { throw 'Enter at most 200 device names.' }
+    return $unique.ToArray()
+}
+
+function Get-DirectMemberBatchPlan {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$CollectionId,
+        [Parameter(Mandatory)][AllowEmptyString()][string]$Text
+    )
+
+    $names = @(ConvertTo-DirectMemberNameList -Text $Text)
+    $rules = Get-CollectionRuleSet -CollectionId $CollectionId
+    $existingIds = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($rule in @($rules.Direct)) { if ($rule.ResourceID) { [void]$existingIds.Add([string]$rule.ResourceID) } }
+
+    foreach ($name in $names) {
+        $deviceMatches = @(Get-CMDevice -Name $name -Resource -DisableWildcardHandling -Fast -ErrorAction Stop |
+                Where-Object { [string]$_.Name -ieq $name })
+        if ($deviceMatches.Count -eq 0) {
+            [PSCustomObject]@{ RequestedName = $name; Name = ''; ResourceID = ''; Status = 'Not found' }
+        } elseif ($deviceMatches.Count -gt 1) {
+            [PSCustomObject]@{ RequestedName = $name; Name = ''; ResourceID = ''; Status = 'Ambiguous' }
+        } elseif ($existingIds.Contains([string]$deviceMatches[0].ResourceID)) {
+            [PSCustomObject]@{ RequestedName = $name; Name = [string]$deviceMatches[0].Name; ResourceID = [int]$deviceMatches[0].ResourceID; Status = 'Already a direct member' }
+        } else {
+            [PSCustomObject]@{ RequestedName = $name; Name = [string]$deviceMatches[0].Name; ResourceID = [int]$deviceMatches[0].ResourceID; Status = 'Ready to add' }
+        }
+    }
+}
+
+function Add-DirectMemberBatch {
+    [CmdletBinding(SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$CollectionId,
+        [Parameter(Mandatory)][object[]]$Devices,
+        [hashtable]$State
+    )
+
+    foreach ($device in $Devices) {
+        if ($State -and $State['Cancel']) { break }
+        $target = '{0} (Resource ID {1})' -f $device.Name, $device.ResourceID
+        if (-not $PSCmdlet.ShouldProcess($target, "Add to collection $CollectionId")) {
+            [PSCustomObject]@{ Name = [string]$device.Name; ResourceID = [int]$device.ResourceID; Succeeded = $false; Error = 'Skipped' }
+            continue
+        }
+        try {
+            Add-CMDeviceCollectionDirectMembershipRule -CollectionId $CollectionId -ResourceId ([int]$device.ResourceID) -ErrorAction Stop
+            [PSCustomObject]@{ Name = [string]$device.Name; ResourceID = [int]$device.ResourceID; Succeeded = $true; Error = '' }
+        } catch {
+            [PSCustomObject]@{ Name = [string]$device.Name; ResourceID = [int]$device.ResourceID; Succeeded = $false; Error = $_.Exception.Message }
+        }
+    }
 }
 
 function Remove-DirectMember {
