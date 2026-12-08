@@ -80,6 +80,21 @@ try {
     Add-Result 'Get-CollectionRuleSet returns the direct rule' (@($set.Direct).Count -eq 1) "direct=$(@($set.Direct).Count)"
     $listed = @(Get-AllDeviceCollections | Where-Object { $_.CollectionID -eq $a.CollectionID })
     Add-Result 'Get-AllDeviceCollections lists the new collection by name' ($listed.Count -eq 1 -and $listed[0].Name -eq $nameA) "found=$($listed.Count)"
+
+    # --- batch direct members -------------------------------------------------------------------------
+    $batchPlan = @(Get-DirectMemberBatchPlan -CollectionId $b.CollectionID -Text "CLIENT01`nclient01`nZZTEST-NO-SUCH-DEVICE")
+    $batchReady = @($batchPlan | Where-Object Status -eq 'Ready to add')
+    $batchMissing = @($batchPlan | Where-Object Status -eq 'Not found')
+    Add-Result 'batch preview uses the resource query and deduplicates names' ($batchPlan.Count -eq 2 -and $batchReady.Count -eq 1 -and $batchMissing.Count -eq 1 -and $batchReady[0].ResourceID -gt 0) "rows=$($batchPlan.Count) ready=$($batchReady.Count) missing=$($batchMissing.Count)"
+    $batchWrite = @(Add-DirectMemberBatch -CollectionId $b.CollectionID -Devices @($batchReady | ForEach-Object { [PSCustomObject]@{ Name = $_.Name; ResourceID = [int]$_.ResourceID } }))
+    Add-Result 'batch add writes the resolved Resource ID' ($batchWrite.Count -eq 1 -and $batchWrite[0].Succeeded -and $batchWrite[0].ResourceID -eq $batchReady[0].ResourceID) "added=$($batchWrite.Count)"
+    $batchSet = Get-CollectionRuleSet -CollectionId $b.CollectionID
+    Add-Result 'batch add creates one direct membership rule' (@($batchSet.Direct).Count -eq 1 -and [int]$batchSet.Direct[0].ResourceID -eq [int]$batchReady[0].ResourceID) "direct=$(@($batchSet.Direct).Count)"
+    Remove-DirectMember -CollectionId $b.CollectionID -ResourceId ([int]$batchReady[0].ResourceID)
+    Add-Result 'batch test removes its direct membership rule' (@((Get-CollectionRuleSet -CollectionId $b.CollectionID).Direct).Count -eq 0) ''
+    $missingCollectionFailed = $false
+    try { $null = Get-DirectMemberBatchPlan -CollectionId 'MCM99999' -Text 'CLIENT01' } catch { $missingCollectionFailed = $true }
+    Add-Result 'batch preview rejects a missing collection' $missingCollectionFailed ''
     $whatif = Add-DirectMember -CollectionId $b.CollectionID -DeviceName 'CLIENT01' -WhatIf
     Add-Result 'WhatIf adds no member' ($whatif -eq $false -and @((Get-CMDeviceCollection -CollectionId $b.CollectionID).CollectionRules | Where-Object { $_ }).Count -eq 0) ''
 

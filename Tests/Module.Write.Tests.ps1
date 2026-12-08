@@ -301,6 +301,14 @@ Describe 'Bulk direct members' {
         ($plan | ForEach-Object Status) -join ',' | Should -Be 'Ready to add,Ready to add,Not found,Already a direct member,Ambiguous'
         $plan[0].ResourceID | Should -Be 1
         $plan[2].ResourceID | Should -BeNullOrEmpty
+        Should -Invoke Get-CMDevice -ModuleName CollectionManagerCommon -Times 5 -Exactly -ParameterFilter { $Resource -and $DisableWildcardHandling }
+    }
+
+    It 'stops when collection membership rules cannot be read' {
+        Mock Get-CollectionRuleSet { throw 'rules unavailable' } -ModuleName CollectionManagerCommon
+        Mock Get-CMDevice { [PSCustomObject]@{ Name = $Name; ResourceID = 1 } } -ModuleName CollectionManagerCommon
+        { Get-DirectMemberBatchPlan -CollectionId 'MCM00001' -Text 'PC1' } | Should -Throw '*rules unavailable*'
+        Should -Invoke Get-CMDevice -ModuleName CollectionManagerCommon -Times 0 -Exactly
     }
 
     It 'adds each resolved resource ID and reports an individual failure without stopping later devices' {

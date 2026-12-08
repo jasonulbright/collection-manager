@@ -192,6 +192,19 @@ Describe 'Get-CollectionRuleSet' {
         $r = Get-CollectionRuleSet -CollectionId 'MCM00001'
         @($r.Direct).Count + @($r.Query).Count + @($r.Include).Count + @($r.Exclude).Count | Should -Be 0
     }
+
+    It 'fails when the collection is missing instead of returning an empty rule set' {
+        Mock Invoke-CMWmiQuery { } -ModuleName CollectionManagerCommon
+        { Get-CollectionRuleSet -CollectionId 'MCM99999' } | Should -Throw '*was not found or is not readable*'
+    }
+
+    It 'propagates a membership rule read failure instead of treating the rules as empty' {
+        $global:Fx = [PSCustomObject]@{ CollectionID = 'MCM00001' }
+        $global:Fx | Add-Member -MemberType ScriptProperty -Name CollectionRules -Value { throw 'provider denied the rule read' }
+        Mock Invoke-CMWmiQuery { $global:Fx } -ModuleName CollectionManagerCommon
+        { Get-CollectionRuleSet -CollectionId 'MCM00001' } | Should -Throw '*provider denied the rule read*'
+    }
+
 }
 
 Describe 'Get-CollectionDetail' {

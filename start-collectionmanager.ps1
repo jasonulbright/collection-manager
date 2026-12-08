@@ -2454,7 +2454,7 @@ function Show-AddDirectMembersDialog {
             $txtBatchNames.IsEnabled = $false
             $txtBatchStatus.Text = 'Looking up the device names in Configuration Manager...'
             $state.Preview = Start-SuiteBgWork -Runspace $state.PreviewRunspace `
-                -ArgumentList ([string]$global:Prefs.SMSProvider), [string]$global:Prefs.SiteCode, [string]$Collection.CollectionID, [string]$txtBatchNames.Text `
+                -ArgumentList (@([string]$global:Prefs.SMSProvider, [string]$global:Prefs.SiteCode, [string]$Collection.CollectionID, [string]$txtBatchNames.Text)) `
                 -ScriptBlock {
                     param($workState, $provider, $site, $id, $text)
                     if (-not (Test-CMConnection) -and -not (Connect-CMSite -SiteCode $site -SMSProvider $provider)) { throw 'The background session could not connect to the site.' }
@@ -2493,17 +2493,19 @@ function Show-AddDirectMembersDialog {
             [PSCustomObject]@{ Name = $_.Name; ResourceID = [int]$_.ResourceID }
         })
         if ($devices.Count -eq 0) { return }
-        $names = @($devices | ForEach-Object { '{0} (Resource ID {1})' -f $_.Name, $_.ResourceID }) -join "`n"
-        if (-not (Show-ConfirmDialog -Title 'Add Direct Members' -Message ("Add these {0} devices to {1}?`n`n{2}" -f $devices.Count, $Collection.Name, $names) -Owner $dlg)) { return }
+        $message = "Add $($devices.Count) resolved devices to '$($Collection.Name)'?`n`nThe displayed plan shows the exact names and Resource IDs that will be added."
+        if (-not (Show-ConfirmDialog -Title 'Add Direct Members' -Message $message -Owner $dlg)) { return }
         try {
             if (-not $state.WriteRunspace -or $state.WriteRunspace.RunspaceStateInfo.State -ne 'Opened') {
                 $state.WriteRunspace = New-SuiteBgRunspace -ModulePath (Join-Path $PSScriptRoot 'Module\CollectionManagerCommon.psd1') -LogPath $script:ToolLogPath
             }
-            foreach ($button in @($btnBatchPreview, $btnBatchAdd, $btnBatchCancel)) { $button.IsEnabled = $false }
+            foreach ($button in @($btnBatchPreview, $btnBatchAdd)) { $button.IsEnabled = $false }
+            $btnBatchCancel.Content = 'Cancel Remaining'
+            $btnBatchCancel.ToolTip = 'Stop after the current membership change finishes.'
             $txtBatchNames.IsEnabled = $false
             $txtBatchStatus.Text = ('Adding {0} direct membership rules...' -f $devices.Count)
             $state.Write = Start-SuiteBgWork -Runspace $state.WriteRunspace `
-                -ArgumentList ([string]$global:Prefs.SMSProvider), [string]$global:Prefs.SiteCode, [string]$Collection.CollectionID, $devices `
+                -ArgumentList (@([string]$global:Prefs.SMSProvider, [string]$global:Prefs.SiteCode, [string]$Collection.CollectionID, $devices)) `
                 -ScriptBlock {
                     param($workState, $provider, $site, $id, $items)
                     if (-not (Test-CMConnection) -and -not (Connect-CMSite -SiteCode $site -SMSProvider $provider)) { throw 'The background session could not connect to the site.' }
@@ -2514,13 +2516,15 @@ function Show-AddDirectMembersDialog {
                     $state.Write = $null
                     foreach ($button in @($btnBatchPreview, $btnBatchAdd)) { $button.IsEnabled = $true }
                     $btnBatchCancel.IsEnabled = $true
+                    $btnBatchCancel.Content = 'Cancel'
+                    $btnBatchCancel.ToolTip = $null
                     $txtBatchNames.IsEnabled = $true
                     $added = @($workState['Result'] | Where-Object Succeeded)
                     $failed = @($workState['Result'] | Where-Object { -not $_.Succeeded })
                     foreach ($item in $added) { Add-LogLine ('Added "{0}" (Resource ID {1}) to {2}.' -f $item.Name, $item.ResourceID, $Collection.Name) }
                     foreach ($item in $failed) { Add-LogLine ('Add direct member failed for "{0}" (Resource ID {1}): {2}' -f $item.Name, $item.ResourceID, $item.Error) }
                     if ($workState['Error']) { Add-LogLine ('Add direct members stopped: {0}' -f $workState['Error']) }
-                    $state.Added = $added.Count -gt 0
+                    $state.Added = $state.Added -or ($added.Count -gt 0)
                     $doneIds = @{}
                     foreach ($item in $added) { $doneIds[[string]$item.ResourceID] = 'Added' }
                     foreach ($item in $failed) { $doneIds[[string]$item.ResourceID] = ('Failed: {0}' -f $item.Error) }
@@ -2544,6 +2548,8 @@ function Show-AddDirectMembersDialog {
         } catch {
             $state.Write = $null
             foreach ($button in @($btnBatchPreview, $btnBatchAdd, $btnBatchCancel)) { $button.IsEnabled = $true }
+            $btnBatchCancel.Content = 'Cancel'
+            $btnBatchCancel.ToolTip = $null
             $txtBatchNames.IsEnabled = $true
             $txtBatchStatus.Text = ('Could not start the membership changes: {0}' -f $_.Exception.Message)
         }

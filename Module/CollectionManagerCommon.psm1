@@ -227,8 +227,9 @@ function Get-CollectionRuleSet {
     # The rules are read here, when needed, not for every collection at once.
     $safeId = $CollectionId.Replace("'", "''")
     $c = @(Invoke-CMWmiQuery -Query ("SELECT * FROM SMS_Collection WHERE CollectionID = '{0}'" -f $safeId) -ErrorAction Stop) | Select-Object -First 1
-    $rules = @()
-    if ($c) { try { $rules = @($c.CollectionRules) } catch { $rules = @() } }
+    if (-not $c) { throw "Collection '$CollectionId' was not found or is not readable." }
+    try { $rules = @($c.CollectionRules) }
+    catch { throw "Could not read membership rules for collection '$CollectionId': $($_.Exception.Message)" }
     return ConvertTo-CollectionRuleSet -Rules $rules
 }
 
@@ -631,7 +632,7 @@ function Get-DirectMemberBatchPlan {
     foreach ($rule in @($rules.Direct)) { if ($rule.ResourceID) { [void]$existingIds.Add([string]$rule.ResourceID) } }
 
     foreach ($name in $names) {
-        $deviceMatches = @(Get-CMDevice -Name $name -DisableWildcardHandling -Fast -ErrorAction Stop |
+        $deviceMatches = @(Get-CMDevice -Name $name -Resource -DisableWildcardHandling -Fast -ErrorAction Stop |
                 Where-Object { [string]$_.Name -ieq $name })
         if ($deviceMatches.Count -eq 0) {
             [PSCustomObject]@{ RequestedName = $name; Name = ''; ResourceID = ''; Status = 'Not found' }
