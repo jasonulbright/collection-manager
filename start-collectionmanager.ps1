@@ -2128,7 +2128,7 @@ function Show-NewCollectionDialog {
     if ($script:CollectionInventoryLoaded) {
         $btnPickLimiting.ToolTip = 'Browse the loaded collection inventory to select a limiting collection.'
     } else {
-        $btnPickLimiting.ToolTip = 'Browse previously opened collections. Refresh the full inventory for every collection. All Systems is selected by default.'
+        $btnPickLimiting.ToolTip = 'Browse the collections that you opened before.'
     }
     if ($script:NewLimiting) {
         $txtLimiting.Text = ('{0}  ({1})' -f $script:NewLimiting.Name, $script:NewLimiting.CollectionID)
@@ -3284,7 +3284,7 @@ function Show-OptionsDialog {
     if ($script:Site.Active) {
         # The launcher chooses the site. A tool that is open keeps its site until it restarts.
         $txtSiteCode.IsReadOnly = $true
-        $txtSiteCode.ToolTip = 'The site is chosen in the AppPackager Suite launcher. Restart this tool after you change it.'
+        $txtSiteCode.ToolTip = 'Change the site in the AppPackager Suite launcher, then restart this tool.'
     }
     $txtSmsProvider.Text = [string]$global:Prefs.SMSProvider
 

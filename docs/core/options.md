@@ -33,7 +33,7 @@ The footer of the main window shows the site on the right, for example `Site MCM
 
 ### Sites
 
-The AppPackager Suite launcher chooses the site. When a site is chosen, **Site Code** is read-only. The tooltip says: The site is chosen in the AppPackager Suite launcher. Restart this tool after you change it. **SMS Provider FQDN** stays editable and is saved with the site.
+The AppPackager Suite launcher chooses the site. When a site is chosen, **Site Code** is read-only. The tooltip says: Change the site in the AppPackager Suite launcher, then restart this tool. **SMS Provider FQDN** stays editable and is saved with the site.
 
 The tool keeps its site data per site in `%LOCALAPPDATA%\AppPackagerData\sites\<SITE>\tools\collection-manager`, for example `sites\AB1\tools\collection-manager`. The site data are the site settings (`prefs.json`) and the `reports` folder. A site such as `CD2` has its own folder and shows none of the data of `AB1`.
 
