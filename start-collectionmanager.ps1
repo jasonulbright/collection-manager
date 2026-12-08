@@ -2333,6 +2333,226 @@ function Start-DirectMemberWrite {
     $DlgState.Write.State['Context'] = $Context
     $DlgState.Write.State['Button'] = @($Button)
 }
+
+function Show-AddDirectMembersDialog {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification='Modal dialog show and dispose; reads as a single action.')]
+    param([Parameter(Mandatory)]$Collection, [Parameter(Mandatory)]$Owner)
+
+    $xaml = @'
+<Controls:MetroWindow
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:Controls="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro"
+    Title="Add Direct Members" Width="760" Height="620" MinWidth="680" MinHeight="520"
+    WindowStartupLocation="CenterOwner" TitleCharacterCasing="Normal"
+    GlowBrush="{DynamicResource MahApps.Brushes.Accent}" NonActiveGlowBrush="{DynamicResource MahApps.Brushes.Accent}"
+    BorderThickness="1" ShowIconOnTitleBar="False">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Controls.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Fonts.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Themes/Dark.Steel.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="DialogButton" TargetType="Button" BasedOn="{StaticResource MahApps.Styles.Button.Square}">
+                <Setter Property="Template" Value="{DynamicResource SuiteNeutralButtonTemplate}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Gray2}"/>
+        <Setter Property="MinWidth" Value="96"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Margin" Value="0,0,8,0"/>
+                <Setter Property="Controls:ControlsHelper.ContentCharacterCasing" Value="Normal"/>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Grid Margin="16,12,16,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition Height="120"/><RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Margin="0,0,0,8">
+            <TextBlock x:Name="txtBatchCollection" FontSize="14" FontWeight="SemiBold"/>
+            <TextBlock Text="Paste one device name per line. Blank lines and duplicate names are ignored; up to 200 names are allowed." TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
+        <TextBox x:Name="txtBatchNames" Grid.Row="1" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                 FontFamily="Consolas" FontSize="12" Padding="6" ToolTip="Paste one exact device name per line."
+                 AutomationProperties.Name="Device names"/>
+        <DockPanel Grid.Row="2" Margin="0,8,0,6">
+            <Button x:Name="btnBatchPreview" Content="Look Up and Preview" Style="{StaticResource DialogButton}" DockPanel.Dock="Left"
+                    ToolTip="Look up each exact device name and show which direct membership rules will be added."/>
+            <TextBlock x:Name="txtBatchStatus" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </DockPanel>
+        <DataGrid x:Name="gridBatchPlan" Grid.Row="3" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True"
+                  SelectionMode="Single" RowHeaderWidth="0" FontSize="11" BorderThickness="0"
+                  Background="{DynamicResource MahApps.Brushes.ThemeBackground}" Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Input" Width="*" Binding="{Binding RequestedName}"/>
+                <DataGridTextColumn Header="Device" Width="*" Binding="{Binding Name}"/>
+                <DataGridTextColumn Header="Resource ID" Width="110" Binding="{Binding ResourceID}"/>
+                <DataGridTextColumn Header="Plan" Width="180" Binding="{Binding Status}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="btnBatchAdd" Content="Add Direct Members" Style="{StaticResource DialogButton}" IsEnabled="False"
+                    ToolTip="Add the devices marked Ready to add after confirming the displayed plan."/>
+            <Button x:Name="btnBatchCancel" Content="Cancel" Style="{StaticResource DialogButton}" Margin="0" IsCancel="True"/>
+        </StackPanel>
+    </Grid>
+</Controls:MetroWindow>
+'@
+    [xml]$doc = $xaml
+    $reader = New-Object System.Xml.XmlNodeReader $doc
+    $dlg = [System.Windows.Markup.XamlReader]::Load($reader)
+    $dlg.Owner = $Owner
+    Install-TitleBarDragFallback -Window $dlg
+    Set-DialogTheme -Dialog $dlg
+
+    $txtBatchCollection = $dlg.FindName('txtBatchCollection')
+    $txtBatchNames = $dlg.FindName('txtBatchNames')
+    $txtBatchStatus = $dlg.FindName('txtBatchStatus')
+    $gridBatchPlan = $dlg.FindName('gridBatchPlan')
+    $btnBatchPreview = $dlg.FindName('btnBatchPreview')
+    $btnBatchAdd = $dlg.FindName('btnBatchAdd')
+    $btnBatchCancel = $dlg.FindName('btnBatchCancel')
+    $txtBatchCollection.Text = ('Add direct members to {0} ({1})' -f $Collection.Name, $Collection.CollectionID)
+
+    $state = @{ Preview = $null; PreviewRunspace = $null; Write = $null; WriteRunspace = $null; Plan = @(); CloseRequested = $false; Added = $false }
+    $dlg.Add_Closing({
+        param($source, $e)
+        $null = $source
+        if (-not $state.Write) { return }
+        $e.Cancel = $true
+        if (-not $state.CloseRequested) {
+            $state.CloseRequested = $true
+            $state.Write.State['Cancel'] = $true
+            $txtBatchStatus.Text = 'Finishing the current membership change; remaining devices will not be added.'
+        }
+    })
+    $dlg.Add_Closed({
+        if ($state.Preview) { $null = Stop-SuiteBgWork -Handle $state.Preview -Discard }
+        Close-SuiteBgRunspace -Runspace $state.PreviewRunspace
+        Close-SuiteBgRunspace -Runspace $state.WriteRunspace
+    })
+    $txtBatchNames.Add_TextChanged({
+        if (-not $state.Preview -and -not $state.Write) {
+            $state.Plan = @()
+            $gridBatchPlan.ItemsSource = $null
+            $btnBatchAdd.IsEnabled = $false
+            $txtBatchStatus.Text = 'Look up and preview the names before adding them.'
+        }
+    })
+    $btnBatchPreview.Add_Click({
+        if ($state.Preview -or $state.Write) { return }
+        try { $null = ConvertTo-DirectMemberNameList -Text ([string]$txtBatchNames.Text) }
+        catch { $txtBatchStatus.Text = $_.Exception.Message; return }
+        try {
+            if (-not $state.PreviewRunspace -or $state.PreviewRunspace.RunspaceStateInfo.State -ne 'Opened') {
+                $state.PreviewRunspace = New-SuiteBgRunspace -ModulePath (Join-Path $PSScriptRoot 'Module\CollectionManagerCommon.psd1') -LogPath $script:ToolLogPath
+            }
+            $btnBatchPreview.IsEnabled = $false
+            $btnBatchAdd.IsEnabled = $false
+            $txtBatchNames.IsEnabled = $false
+            $txtBatchStatus.Text = 'Looking up the device names in Configuration Manager...'
+            $state.Preview = Start-SuiteBgWork -Runspace $state.PreviewRunspace `
+                -ArgumentList ([string]$global:Prefs.SMSProvider), [string]$global:Prefs.SiteCode, [string]$Collection.CollectionID, [string]$txtBatchNames.Text `
+                -ScriptBlock {
+                    param($workState, $provider, $site, $id, $text)
+                    if (-not (Test-CMConnection) -and -not (Connect-CMSite -SiteCode $site -SMSProvider $provider)) { throw 'The background session could not connect to the site.' }
+                    $workState['Result'] = @(Get-DirectMemberBatchPlan -CollectionId $id -Text $text)
+                } `
+                -OnDone {
+                    param($workState)
+                    $state.Preview = $null
+                    $txtBatchNames.IsEnabled = $true
+                    $btnBatchPreview.IsEnabled = $true
+                    if ($workState['Error']) {
+                        $state.Plan = @()
+                        $gridBatchPlan.ItemsSource = $null
+                        $txtBatchStatus.Text = ('Device lookup failed: {0}' -f $workState['Error'])
+                        Add-LogLine ('Add direct members: lookup failed: {0}' -f $workState['Error'])
+                        return
+                    }
+                    $state.Plan = @($workState['Result'])
+                    $gridBatchPlan.ItemsSource = $state.Plan
+                    $ready = @($state.Plan | Where-Object Status -eq 'Ready to add').Count
+                    $skipped = $state.Plan.Count - $ready
+                    $txtBatchStatus.Text = ('{0} ready to add; {1} skipped. Review every row before adding.' -f $ready, $skipped)
+                    $btnBatchAdd.Content = if ($ready -eq 1) { 'Add 1 Direct Member' } else { "Add $ready Direct Members" }
+                    $btnBatchAdd.IsEnabled = $ready -gt 0
+                }
+        } catch {
+            $state.Preview = $null
+            $btnBatchPreview.IsEnabled = $true
+            $txtBatchNames.IsEnabled = $true
+            $txtBatchStatus.Text = ('Could not start the device lookup: {0}' -f $_.Exception.Message)
+        }
+    })
+    $btnBatchAdd.Add_Click({
+        if ($state.Preview -or $state.Write) { return }
+        $devices = @($state.Plan | Where-Object Status -eq 'Ready to add' | ForEach-Object {
+            [PSCustomObject]@{ Name = $_.Name; ResourceID = [int]$_.ResourceID }
+        })
+        if ($devices.Count -eq 0) { return }
+        $names = @($devices | ForEach-Object { '{0} (Resource ID {1})' -f $_.Name, $_.ResourceID }) -join "`n"
+        if (-not (Show-ConfirmDialog -Title 'Add Direct Members' -Message ("Add these {0} devices to {1}?`n`n{2}" -f $devices.Count, $Collection.Name, $names) -Owner $dlg)) { return }
+        try {
+            if (-not $state.WriteRunspace -or $state.WriteRunspace.RunspaceStateInfo.State -ne 'Opened') {
+                $state.WriteRunspace = New-SuiteBgRunspace -ModulePath (Join-Path $PSScriptRoot 'Module\CollectionManagerCommon.psd1') -LogPath $script:ToolLogPath
+            }
+            foreach ($button in @($btnBatchPreview, $btnBatchAdd, $btnBatchCancel)) { $button.IsEnabled = $false }
+            $txtBatchNames.IsEnabled = $false
+            $txtBatchStatus.Text = ('Adding {0} direct membership rules...' -f $devices.Count)
+            $state.Write = Start-SuiteBgWork -Runspace $state.WriteRunspace `
+                -ArgumentList ([string]$global:Prefs.SMSProvider), [string]$global:Prefs.SiteCode, [string]$Collection.CollectionID, $devices `
+                -ScriptBlock {
+                    param($workState, $provider, $site, $id, $items)
+                    if (-not (Test-CMConnection) -and -not (Connect-CMSite -SiteCode $site -SMSProvider $provider)) { throw 'The background session could not connect to the site.' }
+                    $workState['Result'] = @(Add-DirectMemberBatch -CollectionId $id -Devices $items -State $workState -Confirm:$false)
+                } `
+                -OnDone {
+                    param($workState)
+                    $state.Write = $null
+                    foreach ($button in @($btnBatchPreview, $btnBatchAdd)) { $button.IsEnabled = $true }
+                    $btnBatchCancel.IsEnabled = $true
+                    $txtBatchNames.IsEnabled = $true
+                    $added = @($workState['Result'] | Where-Object Succeeded)
+                    $failed = @($workState['Result'] | Where-Object { -not $_.Succeeded })
+                    foreach ($item in $added) { Add-LogLine ('Added "{0}" (Resource ID {1}) to {2}.' -f $item.Name, $item.ResourceID, $Collection.Name) }
+                    foreach ($item in $failed) { Add-LogLine ('Add direct member failed for "{0}" (Resource ID {1}): {2}' -f $item.Name, $item.ResourceID, $item.Error) }
+                    if ($workState['Error']) { Add-LogLine ('Add direct members stopped: {0}' -f $workState['Error']) }
+                    $state.Added = $added.Count -gt 0
+                    $doneIds = @{}
+                    foreach ($item in $added) { $doneIds[[string]$item.ResourceID] = 'Added' }
+                    foreach ($item in $failed) { $doneIds[[string]$item.ResourceID] = ('Failed: {0}' -f $item.Error) }
+                    foreach ($row in $state.Plan) {
+                        if ($doneIds.ContainsKey([string]$row.ResourceID)) { $row.Status = $doneIds[[string]$row.ResourceID] }
+                    }
+                    $gridBatchPlan.ItemsSource = $null
+                    $gridBatchPlan.ItemsSource = $state.Plan
+                    if ($workState['Error']) {
+                        $state.Plan = @()
+                        $gridBatchPlan.ItemsSource = $null
+                        $btnBatchAdd.IsEnabled = $false
+                        $txtBatchStatus.Text = ('Membership changes failed: {0}' -f $workState['Error'])
+                    } else {
+                        $txtBatchStatus.Text = ('Added {0}; failed {1}.{2}' -f $added.Count, $failed.Count, $(if ($workState['Cancel']) { ' Remaining devices were not added.' } else { '' }))
+                    }
+                    if ($state.CloseRequested) { $dlg.Close(); return }
+                    if ($state.Added -and $failed.Count -eq 0 -and -not $workState['Cancel']) { $dlg.DialogResult = $true; $dlg.Close(); return }
+                    $btnBatchAdd.IsEnabled = $false
+                }
+        } catch {
+            $state.Write = $null
+            foreach ($button in @($btnBatchPreview, $btnBatchAdd, $btnBatchCancel)) { $button.IsEnabled = $true }
+            $txtBatchNames.IsEnabled = $true
+            $txtBatchStatus.Text = ('Could not start the membership changes: {0}' -f $_.Exception.Message)
+        }
+    })
+
+    [void]$dlg.ShowDialog()
+    return [bool]$state.Added
+}
+
 function Show-EditMembershipDialog {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification='Modal dialog show / dispose; reads as a single action.')]
     param([Parameter(Mandatory)]$Collection)
@@ -2411,13 +2631,14 @@ function Show-EditMembershipDialog {
             </DataGrid.Columns>
         </DataGrid>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
+        <WrapPanel Grid.Row="2" Margin="0,12,0,0">
             <TextBox x:Name="txtAddDevice" Width="240" FontSize="12" Padding="6,4,6,4" ToolTip="Enter the exact name of one device to add as a direct member."
                      Controls:TextBoxHelper.Watermark="Device name"/>
             <Button x:Name="btnAddDevice"    Content="Add Direct Member"  Style="{StaticResource DialogButton}" Margin="8,0,0,0" MinWidth="160" ToolTip="Add the device named in the box to this collection as a direct member."/>
+            <Button x:Name="btnAddDeviceList" Content="Add a List..." Style="{StaticResource DialogButton}" Margin="0,0,8,0" MinWidth="112" ToolTip="Paste multiple device names, look them up, review the plan and add the resolved devices."/>
             <Button x:Name="btnRemoveSel"    Content="Remove Selected"    Style="{StaticResource DialogButton}" Margin="8,0,0,0" MinWidth="140" ToolTip="Remove the selected rows from the direct members of this collection. Asks you to confirm first."/>
             <Button x:Name="btnReloadMembers" Content="Reload"            Style="{StaticResource DialogButton}" Margin="8,0,0,0" MinWidth="100" ToolTip="Read the direct members of this collection from the site again."/>
-        </StackPanel>
+        </WrapPanel>
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="btnClose" Content="Close" Style="{StaticResource DialogButton}" Margin="0" IsCancel="True"/>
@@ -2436,6 +2657,7 @@ function Show-EditMembershipDialog {
     $gridMembers     = $dlg.FindName('gridMembers')
     $txtAddDevice    = $dlg.FindName('txtAddDevice')
     $btnAddDevice    = $dlg.FindName('btnAddDevice')
+    $btnAddDeviceList = $dlg.FindName('btnAddDeviceList')
     $btnRemoveSel    = $dlg.FindName('btnRemoveSel')
     $btnReloadMembers = $dlg.FindName('btnReloadMembers')
     $btnClose        = $dlg.FindName('btnClose')
@@ -2493,7 +2715,7 @@ function Show-EditMembershipDialog {
     $btnAddDevice.Add_Click({
         $name = ([string]$txtAddDevice.Text).Trim()
         if (-not $name) { return }
-        Start-DirectMemberWrite -DlgState $dlgState -Kind 'Add' -CollectionId $Collection.CollectionID -Argument @($name) -Button @($btnAddDevice, $btnRemoveSel, $btnReloadMembers) -Context @{ Name = $name; CollectionName = $Collection.Name; Reload = $reload; DlgState = $dlgState; Input = $txtAddDevice; Dialog = $dlg } -OnDone {
+        Start-DirectMemberWrite -DlgState $dlgState -Kind 'Add' -CollectionId $Collection.CollectionID -Argument @($name) -Button @($btnAddDevice, $btnAddDeviceList, $btnRemoveSel, $btnReloadMembers) -Context @{ Name = $name; CollectionName = $Collection.Name; Reload = $reload; DlgState = $dlgState; Input = $txtAddDevice; Dialog = $dlg } -OnDone {
             param($state)
             $ctx = $state['Context']
             foreach ($b in $state['Button']) { $b.IsEnabled = $true }
@@ -2510,6 +2732,10 @@ function Show-EditMembershipDialog {
         }
     })
 
+    $btnAddDeviceList.Add_Click({
+        if (Show-AddDirectMembersDialog -Collection $Collection -Owner $dlg) { & $reload }
+    })
+
     $btnRemoveSel.Add_Click({
         $rows = @($gridMembers.SelectedItems)
         if (@($rows).Count -eq 0) { return }
@@ -2518,7 +2744,7 @@ function Show-EditMembershipDialog {
         }
         $names = @{}
         foreach ($r in $rows) { $names[[string][int]$r.ResourceID] = [string]$r.Name }
-        Start-DirectMemberWrite -DlgState $dlgState -Kind 'Remove' -CollectionId $Collection.CollectionID -Argument @(,@($rows | ForEach-Object { [int]$_.ResourceID })) -Button @($btnAddDevice, $btnRemoveSel, $btnReloadMembers) -Context @{ Names = $names; CollectionName = $Collection.Name; Reload = $reload; DlgState = $dlgState; Dialog = $dlg } -OnDone {
+        Start-DirectMemberWrite -DlgState $dlgState -Kind 'Remove' -CollectionId $Collection.CollectionID -Argument @(,@($rows | ForEach-Object { [int]$_.ResourceID })) -Button @($btnAddDevice, $btnAddDeviceList, $btnRemoveSel, $btnReloadMembers) -Context @{ Names = $names; CollectionName = $Collection.Name; Reload = $reload; DlgState = $dlgState; Dialog = $dlg } -OnDone {
             param($state)
             $ctx = $state['Context']
             foreach ($b in $state['Button']) { $b.IsEnabled = $true }

@@ -272,6 +272,60 @@ Describe 'Add-DirectMember' {
     }
 }
 
+Describe 'Bulk direct members' {
+    It 'trims lines, ignores blanks, and removes duplicate names without case sensitivity' {
+        $names = @(ConvertTo-DirectMemberNameList -Text " pc1 `r`n`r`nPC2`nPC1 ")
+        ($names -join ',') | Should -Be 'pc1,PC2'
+    }
+
+    It 'rejects empty input, too many names, long names and control characters' {
+        { ConvertTo-DirectMemberNameList -Text "`r`n  " } | Should -Throw '*at least one*'
+        $tooMany = (1..201 | ForEach-Object { "PC$_" }) -join "`n"
+        { ConvertTo-DirectMemberNameList -Text $tooMany } | Should -Throw '*at most 200*'
+        { ConvertTo-DirectMemberNameList -Text ('x' * 16385) } | Should -Throw '*too long*'
+        { ConvertTo-DirectMemberNameList -Text "PC1`tBAD" } | Should -Throw '*control character*'
+    }
+
+    It 'resolves exact matches and marks missing, ambiguous and existing direct members' {
+        Mock Get-CollectionRuleSet { @{ Direct = @([PSCustomObject]@{ ResourceID = 4 }); Query = @(); Include = @(); Exclude = @() } } -ModuleName CollectionManagerCommon
+        Mock Get-CMDevice {
+            switch ($Name) {
+                'PC1' { @([PSCustomObject]@{ Name = 'PC1'; ResourceID = 1 }, [PSCustomObject]@{ Name = 'PC10'; ResourceID = 10 }) }
+                'PC2' { @([PSCustomObject]@{ Name = 'PC2'; ResourceID = 2 }) }
+                'PCAMB' { @([PSCustomObject]@{ Name = 'PCAMB'; ResourceID = 5 }, [PSCustomObject]@{ Name = 'PCAMB'; ResourceID = 6 }) }
+                'PC4' { @([PSCustomObject]@{ Name = 'PC4'; ResourceID = 4 }) }
+            }
+        } -ModuleName CollectionManagerCommon
+
+        $plan = @(Get-DirectMemberBatchPlan -CollectionId 'MCM00001' -Text "PC1`nPC2`nPC3`nPC4`nPCAMB")
+        ($plan | ForEach-Object Status) -join ',' | Should -Be 'Ready to add,Ready to add,Not found,Already a direct member,Ambiguous'
+        $plan[0].ResourceID | Should -Be 1
+        $plan[2].ResourceID | Should -BeNullOrEmpty
+    }
+
+    It 'adds each resolved resource ID and reports an individual failure without stopping later devices' {
+        Mock Add-CMDeviceCollectionDirectMembershipRule {
+            if ($ResourceId -eq 2) { throw 'duplicate rule' }
+        } -ModuleName CollectionManagerCommon
+        $result = @(Add-DirectMemberBatch -CollectionId 'MCM00001' -Devices @(
+            [PSCustomObject]@{ Name = 'PC1'; ResourceID = 1 },
+            [PSCustomObject]@{ Name = 'PC2'; ResourceID = 2 },
+            [PSCustomObject]@{ Name = 'PC3'; ResourceID = 3 }
+        ))
+        ($result | ForEach-Object Succeeded) -join ',' | Should -Be 'True,False,True'
+        $result[1].Error | Should -Be 'duplicate rule'
+        Should -Invoke Add-CMDeviceCollectionDirectMembershipRule -ModuleName CollectionManagerCommon -Times 3 -Exactly
+    }
+
+    It 'does not add any device under -WhatIf' {
+        Mock Add-CMDeviceCollectionDirectMembershipRule { } -ModuleName CollectionManagerCommon
+        $result = @(Add-DirectMemberBatch -CollectionId 'MCM00001' -Devices @([PSCustomObject]@{ Name = 'PC1'; ResourceID = 1 }) -WhatIf)
+        $result[0].Succeeded | Should -BeFalse
+        $result[0].Error | Should -Be 'Skipped'
+        Should -Invoke Add-CMDeviceCollectionDirectMembershipRule -ModuleName CollectionManagerCommon -Times 0 -Exactly
+    }
+}
+
 Describe 'Remove-DirectMember' {
     BeforeEach { Mock Remove-CMDeviceCollectionDirectMembershipRule { } -ModuleName CollectionManagerCommon }
 

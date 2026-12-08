@@ -33,6 +33,9 @@
 
         # Membership Management
         'Add-DirectMember'
+        'ConvertTo-DirectMemberNameList'
+        'Get-DirectMemberBatchPlan'
+        'Add-DirectMemberBatch'
         'Remove-DirectMember'
         'Add-QueryRule'
         'Remove-QueryRule'

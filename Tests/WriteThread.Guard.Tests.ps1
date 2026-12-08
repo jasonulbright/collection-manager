@@ -24,7 +24,7 @@ BeforeAll {
 
     # A script block runs in the background when it is an argument of one of these commands, the argument of AddScript,
     # or part of one of these functions, which pass it to a runspace.
-    $backgroundCommands = @('Invoke-SiteAction')
+    $backgroundCommands = @('Invoke-SiteAction', 'Start-SuiteBgWork')
     $backgroundFunctions = @('Start-DirectMemberWrite')
     $shell = Get-ChildItem -LiteralPath $script:WgRoot -Filter 'start-*.ps1' | Select-Object -First 1
     $shellAst = [System.Management.Automation.Language.Parser]::ParseFile($shell.FullName, [ref]$null, [ref]$null)
