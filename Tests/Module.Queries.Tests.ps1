@@ -205,6 +205,11 @@ Describe 'Get-CollectionRuleSet' {
         { Get-CollectionRuleSet -CollectionId 'MCM00001' } | Should -Throw '*provider denied the rule read*'
     }
 
+    It 'fails when the collection result does not expose membership rules' {
+        Mock Invoke-CMWmiQuery { [PSCustomObject]@{ CollectionID = 'MCM00001' } } -ModuleName CollectionManagerCommon
+        { Get-CollectionRuleSet -CollectionId 'MCM00001' } | Should -Throw '*does not expose its membership rules*'
+    }
+
 }
 
 Describe 'Get-CollectionDetail' {

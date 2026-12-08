@@ -228,7 +228,9 @@ function Get-CollectionRuleSet {
     $safeId = $CollectionId.Replace("'", "''")
     $c = @(Invoke-CMWmiQuery -Query ("SELECT * FROM SMS_Collection WHERE CollectionID = '{0}'" -f $safeId) -ErrorAction Stop) | Select-Object -First 1
     if (-not $c) { throw "Collection '$CollectionId' was not found or is not readable." }
-    try { $rules = @($c.CollectionRules) }
+    $rulesProperty = $c.PSObject.Properties['CollectionRules']
+    if (-not $rulesProperty) { throw "Collection '$CollectionId' does not expose its membership rules." }
+    try { $rules = @($rulesProperty.get_Value()) }
     catch { throw "Could not read membership rules for collection '$CollectionId': $($_.Exception.Message)" }
     return ConvertTo-CollectionRuleSet -Rules $rules
 }

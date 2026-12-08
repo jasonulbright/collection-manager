@@ -20,9 +20,9 @@ Describe 'Add direct members dialog guard' {
     }
 
     It 'keeps Cancel enabled while the write runs' {
-        $writeStart = [regex]::Match($script:BatchSource, '(?s)\$state\.Write = Start-SuiteBgWork.*?-ScriptBlock').Value
-        $writeStart | Should -Match '\$btnBatchCancel\.Content = ''Cancel Remaining'''
-        $script:BatchSource | Should -Not -Match 'foreach \(\$button in @\(\$btnBatchPreview, \$btnBatchAdd, \$btnBatchCancel\)\) \{ \$button\.IsEnabled = \$false \}'
+        $writeHandler = [regex]::Match($script:BatchSource, '(?s)\$btnBatchAdd\.Add_Click\(\{.*?\r?\n    \}\)').Value
+        $writeHandler | Should -Match '\$btnBatchCancel\.Content = ''Cancel Remaining'''
+        $writeHandler | Should -Not -Match 'foreach \(\$button in @\(\$btnBatchPreview, \$btnBatchAdd, \$btnBatchCancel\)\) \{ \$button\.IsEnabled = \$false \}'
         $script:BatchSource | Should -Match '\$state\.Write\.State\[''Cancel''\] = \$true'
     }
 

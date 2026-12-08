@@ -22,7 +22,7 @@ $script:CmStubDefinition = {
         $PackageId, $DistributionPointName, $RecurInterval, $RecurCount, $Start, $End, $Duration,
         $DurationInterval, $DurationCount, $DayOfWeek, $WeekOrder, $DayOfMonth, $MaintenanceWindowName, $ApplyTo, $IsEnabled, $IsUtc, $Schedule, $ScheduleString, $CollectionName,
         [switch]$Nonrecurring,
-        [switch]$Fast, [switch]$Force, [switch]$PassThru, [switch]$DisableWildcardHandling
+        [switch]$Fast, [switch]$Force, [switch]$PassThru, [switch]$Resource, [switch]$DisableWildcardHandling
     )
     process { }
 }
