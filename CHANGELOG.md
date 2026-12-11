@@ -1,5 +1,17 @@
 # Changelog
 
+## [2026.12.10.0041] - 2026-12-10
+
+## 4 states shown for each pasted device name before a write
+
+### Added
+
+- Paste a list of device names, and see which names are ready, missing, ambiguous or already members before you add them.
+
+### Changed
+
+- Update the shared library copy to 2026.12.08.0134.
+
 ## [2026.12.07.0040] - 2026-12-07
 
 ## 0 internal references left in the lexicon copy
