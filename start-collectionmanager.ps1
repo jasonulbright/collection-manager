@@ -2128,7 +2128,7 @@ function Show-NewCollectionDialog {
     if ($script:CollectionInventoryLoaded) {
         $btnPickLimiting.ToolTip = 'Browse the loaded collection inventory to select a limiting collection.'
     } else {
-        $btnPickLimiting.ToolTip = 'Browse the collections that you opened before. Refresh the full inventory to browse all collections.'
+        $btnPickLimiting.ToolTip = 'Browse the collections that you opened before, or refresh the full inventory to browse all.'
     }
     if ($script:NewLimiting) {
         $txtLimiting.Text = ('{0}  ({1})' -f $script:NewLimiting.Name, $script:NewLimiting.CollectionID)
