@@ -1725,9 +1725,10 @@ function Show-WqlPreviewDialog {
                   Background="{DynamicResource MahApps.Brushes.ThemeBackground}"
                   Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}"
                   BorderBrush="{DynamicResource MahApps.Brushes.Gray8}" BorderThickness="1"
-                  HorizontalGridLinesBrush="{DynamicResource MahApps.Brushes.Gray8}"/>
+                  HorizontalGridLinesBrush="{DynamicResource MahApps.Brushes.Gray8}"
+                  ToolTip="The rows that the query returns, at most 200 rows."/>
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}"/>
+            <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}" ToolTip="Stop the running query, or close the dialog when the query has ended."/>
         </StackPanel>
     </Grid>
 </Controls:MetroWindow>
@@ -2083,7 +2084,7 @@ function Show-NewCollectionDialog {
                 </Border>
                 <Button x:Name="btnPickLimiting" Grid.Column="1" Content="Browse..."
                         Style="{StaticResource DialogButton}" MinWidth="90" Margin="0"
-                        ToolTip="Browse the folder tree to pick the limiting collection"/>
+                        ToolTip="Open the folder tree to pick the limiting collection."/>
             </Grid>
 
             <TextBlock Text="Comment" FontSize="11" FontWeight="Bold" Margin="0,12,0,4" Foreground="{DynamicResource MahApps.Brushes.Gray1}"/>
@@ -2091,7 +2092,7 @@ function Show-NewCollectionDialog {
                      Controls:TextBoxHelper.Watermark="Optional"/>
 
             <TextBlock Text="Refresh Type" FontSize="11" FontWeight="Bold" Margin="0,12,0,4" Foreground="{DynamicResource MahApps.Brushes.Gray1}"/>
-            <ComboBox x:Name="cboRefresh" FontSize="12" ToolTip="Select how ConfigMgr refreshes the membership: Manual, Periodic (schedule), Continuous (incremental), or Both.">
+            <ComboBox x:Name="cboRefresh" FontSize="12" ToolTip="Select how ConfigMgr updates the membership: Manual, Periodic, Continuous or Both.">
                 <ComboBoxItem Content="Manual"/>
                 <ComboBoxItem Content="Periodic"/>
                 <ComboBoxItem Content="Continuous"/>
@@ -2100,7 +2101,7 @@ function Show-NewCollectionDialog {
         </StackPanel>
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="btnOk"     Content="Create" ToolTip="Create the device collection on the site." Style="{StaticResource DialogAccentButton}" IsDefault="True"/>
-            <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}" Margin="0" IsCancel="True"/>
+            <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}" Margin="0" IsCancel="True" ToolTip="Close the dialog and do not create a collection."/>
         </StackPanel>
     </Grid>
 </Controls:MetroWindow>
@@ -2127,7 +2128,7 @@ function Show-NewCollectionDialog {
     if ($script:CollectionInventoryLoaded) {
         $btnPickLimiting.ToolTip = 'Browse the loaded collection inventory to select a limiting collection.'
     } else {
-        $btnPickLimiting.ToolTip = 'Browse previously opened collections. Refresh the full inventory for every collection. All Systems is selected by default.'
+        $btnPickLimiting.ToolTip = 'Browse the collections that you opened before, or refresh the full inventory to browse all.'
     }
     if ($script:NewLimiting) {
         $txtLimiting.Text = ('{0}  ({1})' -f $script:NewLimiting.Name, $script:NewLimiting.CollectionID)
@@ -2243,12 +2244,12 @@ function Show-CopyCollectionDialog {
         </StackPanel>
         <StackPanel Grid.Row="1" Margin="0,16,0,0">
             <TextBlock Text="New Name" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" Foreground="{DynamicResource MahApps.Brushes.Gray1}"/>
-            <TextBox x:Name="txtNewName" FontSize="12" Padding="6,4,6,4" ToolTip="Enter the name of the copy. The dialog starts with Copy of and the source name."
+            <TextBox x:Name="txtNewName" FontSize="12" Padding="6,4,6,4" ToolTip="Enter the name of the copy."
                      Controls:TextBoxHelper.Watermark="Name of the new collection"/>
         </StackPanel>
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <Button x:Name="btnOk"     Content="Copy" ToolTip="Create a copy of the source collection with the new name."   Style="{StaticResource DialogAccentButton}" IsDefault="True"/>
-            <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}" Margin="0" IsCancel="True"/>
+            <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}" Margin="0" IsCancel="True" ToolTip="Close the dialog and do not copy the collection."/>
         </StackPanel>
     </Grid>
 </Controls:MetroWindow>
@@ -2629,10 +2630,11 @@ function Show-EditMembershipDialog {
                   Background="{DynamicResource MahApps.Brushes.ThemeBackground}"
                   Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}"
                   RowStyle="{StaticResource MemberRowStyle}" CellStyle="{StaticResource MemberCellStyle}"
-                  RowHeaderWidth="0" BorderThickness="0" FontSize="11">
+                  RowHeaderWidth="0" BorderThickness="0" FontSize="11"
+                  ToolTip="The devices that are members of this collection, including members added by query or include rules.">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Name"        Width="2*" Binding="{Binding Name}"/>
-                <DataGridTextColumn Header="Resource ID"  Width="120" Binding="{Binding ResourceID}"/>
+                <DataGridTextColumn Header="Resource ID"  Width="120" Binding="{Binding ResourceID}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource MahApps.Styles.DataGridColumnHeader}"><Setter Property="ToolTip" Value="The ID that ConfigMgr gives to the device resource."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                 <DataGridTextColumn Header="Domain"      Width="*"  Binding="{Binding Domain}"/>
             </DataGrid.Columns>
         </DataGrid>
@@ -2643,11 +2645,11 @@ function Show-EditMembershipDialog {
             <Button x:Name="btnAddDevice"    Content="Add Direct Member"  Style="{StaticResource DialogButton}" Margin="8,0,0,0" MinWidth="160" ToolTip="Add the device named in the box to this collection as a direct member."/>
             <Button x:Name="btnAddDeviceList" Content="Add a List..." Style="{StaticResource DialogButton}" Margin="0,0,8,0" MinWidth="112" ToolTip="Paste multiple device names, look them up, review the plan and add the resolved devices."/>
             <Button x:Name="btnRemoveSel"    Content="Remove Selected"    Style="{StaticResource DialogButton}" Margin="8,0,0,0" MinWidth="140" ToolTip="Remove the selected rows from the direct members of this collection. Asks you to confirm first."/>
-            <Button x:Name="btnReloadMembers" Content="Reload"            Style="{StaticResource DialogButton}" Margin="8,0,0,0" MinWidth="100" ToolTip="Read the direct members of this collection from the site again."/>
+            <Button x:Name="btnReloadMembers" Content="Reload"            Style="{StaticResource DialogButton}" Margin="8,0,0,0" MinWidth="100" ToolTip="Read the members of this collection from the site again."/>
         </WrapPanel>
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button x:Name="btnClose" Content="Close" Style="{StaticResource DialogButton}" Margin="0" IsCancel="True"/>
+            <Button x:Name="btnClose" Content="Close" Style="{StaticResource DialogButton}" Margin="0" IsCancel="True" ToolTip="Close the dialog."/>
         </StackPanel>
     </Grid>
 </Controls:MetroWindow>
@@ -2857,7 +2859,7 @@ function Show-ApplyTemplateDialog {
                 </Border>
                 <Button x:Name="btnPickTarget" Grid.Column="1" Content="Browse..."
                         Style="{StaticResource DialogButton}" MinWidth="90" Margin="0"
-                        ToolTip="Browse the folder tree to pick the target collection"/>
+                        ToolTip="Open the folder tree to pick the target collection."/>
             </Grid>
         </StackPanel>
         <StackPanel Grid.Row="2" Margin="0,12,0,0">
@@ -2875,7 +2877,7 @@ function Show-ApplyTemplateDialog {
                  BorderBrush="{DynamicResource MahApps.Brushes.Gray8}"/>
         <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button x:Name="btnOk"     Content="Apply" ToolTip="Add the expanded query as a query rule to the target collection."  Style="{StaticResource DialogAccentButton}" IsDefault="True"/>
-            <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}" Margin="0" IsCancel="True"/>
+            <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}" Margin="0" IsCancel="True" ToolTip="Close the dialog and do not add the rule."/>
         </StackPanel>
     </Grid>
 </Controls:MetroWindow>
@@ -3251,8 +3253,8 @@ function Show-OptionsDialog {
 
         <Border Grid.Row="1" Grid.ColumnSpan="3" Padding="16,12,16,12">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="btnOk"     Content="OK"     Style="{StaticResource DialogAccentButton}" IsDefault="True"/>
-                <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}" Margin="0" IsCancel="True"/>
+                <Button x:Name="btnOk"     Content="OK"     Style="{StaticResource DialogAccentButton}" IsDefault="True" ToolTip="Save the site code and the SMS Provider, then close the dialog."/>
+                <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}" Margin="0" IsCancel="True" ToolTip="Close the dialog and discard the changes."/>
             </StackPanel>
         </Border>
     </Grid>
@@ -3282,7 +3284,7 @@ function Show-OptionsDialog {
     if ($script:Site.Active) {
         # The launcher chooses the site. A tool that is open keeps its site until it restarts.
         $txtSiteCode.IsReadOnly = $true
-        $txtSiteCode.ToolTip = 'The site is chosen in the AppPackager Suite launcher. Restart this tool after you change it.'
+        $txtSiteCode.ToolTip = 'Change the site in the AppPackager Suite launcher, then restart this tool.'
     }
     $txtSmsProvider.Text = [string]$global:Prefs.SMSProvider
 

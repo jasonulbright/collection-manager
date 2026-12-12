@@ -334,7 +334,7 @@
                                 MinWidth="80"
                                 Margin="8,0,0,0"
                                 Visibility="Collapsed"
-                                ToolTip="Stops reading the rules of the collections. The list stays."/>
+                                ToolTip="Stop the read of the collection rules and keep the list."/>
                     </StackPanel>
 
                     <TextBox x:Name="txtFilter"
@@ -342,7 +342,7 @@
                              FontSize="12"
                              Padding="6,4,6,4"
                              Margin="8,0,8,0"
-                             ToolTip="Show only the rows that match the text. Collections matches name, ID, and comment. Templates matches category and name."
+                             ToolTip="Enter text to filter the rows of the active view."
                              Controls:TextBoxHelper.Watermark="Filter by name..."/>
 
                     <ComboBox x:Name="cboCollectionFilter"
@@ -350,7 +350,7 @@
                               Width="180"
                               Margin="0,0,8,0"
                               FontSize="12"
-                              ToolTip="Limit rows by membership shape">
+                              ToolTip="Select a filter to limit the collections by type, members or rules.">
                         <ComboBoxItem Content="All" IsSelected="True"/>
                         <ComboBoxItem Content="Built-in only"/>
                         <ComboBoxItem Content="Custom only"/>
@@ -360,9 +360,9 @@
                     </ComboBox>
 
                     <Button x:Name="btnExportCsv"  Grid.Column="3" Content="Export CSV"  Style="{StaticResource SquareInlineButtonStyle}"
-                            ToolTip="Export the active view to CSV"/>
+                            ToolTip="Export the rows of the active view to a CSV file."/>
                     <Button x:Name="btnExportHtml" Grid.Column="4" Content="Export HTML" Style="{StaticResource SquareInlineButtonStyle}"
-                            ToolTip="Export the active view to a styled HTML report"/>
+                            ToolTip="Export the rows of the active view to an HTML report."/>
                 </Grid>
             </Border>
 
@@ -382,14 +382,15 @@
                               Grid.Row="0"
                               Style="{StaticResource ViewDataGrid}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
-                              CellStyle="{StaticResource GridCellStyle}">
+                              CellStyle="{StaticResource GridCellStyle}"
+                              ToolTip="The device collections of the site, with their members, limiting collection and refresh type.">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Type" Width="56"
                                                 Binding="{Binding TypeGlyph}"/>
                             <DataGridTextColumn Header="Name" Width="2*" MinWidth="160"
                                                 Binding="{Binding Name}"/>
                             <DataGridTextColumn Header="ID" Width="100"
-                                                Binding="{Binding CollectionID}"/>
+                                                Binding="{Binding CollectionID}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The ID that ConfigMgr gives to the collection."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                             <DataGridTextColumn Header="Members" Width="80"
                                                 Binding="{Binding MemberCount}"/>
                             <DataGridTextColumn Header="Limiting Collection" Width="2*"
@@ -414,7 +415,7 @@
                         <Border Grid.Row="0" Padding="0,8,0,8">
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="btnNewCollection"  Content="New Collection"   Style="{StaticResource SquareInlineButtonStyle}" MinWidth="130"
-                                        ToolTip="Create a new device collection"/>
+                                        ToolTip="Open the dialog to create a device collection."/>
                                 <Button x:Name="btnCopyCollection" Content="Copy..."          Style="{StaticResource SquareInlineButtonStyle}" MinWidth="100"
                                         ToolTip="Copy the selected collection with its rules."/>
                                 <Button x:Name="btnEditMembership" Content="Edit Membership..." Style="{StaticResource SquareInlineButtonStyle}" MinWidth="150"
@@ -422,7 +423,7 @@
                                 <Button x:Name="btnEvaluateColl"   Content="Evaluate"         Style="{StaticResource SquareInlineButtonStyle}" MinWidth="100"
                                         ToolTip="Evaluate the membership of the selected collection."/>
                                 <Button x:Name="btnRemoveColl"     Content="Remove..."        Style="{StaticResource SquareInlineButtonStyle}" MinWidth="100"
-                                        ToolTip="Delete the selected collection"/>
+                                        ToolTip="Delete the selected collection from the site after you confirm."/>
                             </StackPanel>
                         </Border>
 
@@ -432,16 +433,18 @@
                             <TabItem><TabItem.Header><TextBlock Text="Properties" Style="{StaticResource TabHeaderText}" Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}"/></TabItem.Header>
                                 <TextBox x:Name="txtCollProperties"
                                          Style="{StaticResource DetailTextStyle}"
-                                         Text="Select a collection to see its properties."/>
+                                         Text="Select a collection to see its properties."
+                                         ToolTip="The properties of the selected collection."/>
                             </TabItem>
                             <TabItem><TabItem.Header><TextBlock Text="Direct Members" Style="{StaticResource TabHeaderText}" Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}"/></TabItem.Header>
                                 <DataGrid x:Name="gridDirectMembers"
                                           Style="{StaticResource ViewDataGrid}"
                                           ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
-                                          CellStyle="{StaticResource GridCellStyle}">
+                                          CellStyle="{StaticResource GridCellStyle}"
+                                          ToolTip="The devices that are direct members of the selected collection.">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Resource Name" Width="2*" Binding="{Binding Name}"/>
-                                        <DataGridTextColumn Header="Resource ID"   Width="120" Binding="{Binding ResourceID}"/>
+                                        <DataGridTextColumn Header="Resource ID"   Width="120" Binding="{Binding ResourceID}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The ID that ConfigMgr gives to the device resource."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                                         <DataGridTextColumn Header="Domain"        Width="*"   Binding="{Binding Domain}"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
@@ -450,10 +453,11 @@
                                 <DataGrid x:Name="gridQueryRules"
                                           Style="{StaticResource ViewDataGrid}"
                                           ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
-                                          CellStyle="{StaticResource GridCellStyle}">
+                                          CellStyle="{StaticResource GridCellStyle}"
+                                          ToolTip="The query rules of the selected collection, with their WQL.">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Rule Name" Width="*"   Binding="{Binding RuleName}"/>
-                                        <DataGridTextColumn Header="WQL"       Width="3*"  Binding="{Binding QueryExpression}"/>
+                                        <DataGridTextColumn Header="WQL"       Width="3*"  Binding="{Binding QueryExpression}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The WQL query of the rule."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </TabItem>
@@ -461,10 +465,11 @@
                                 <DataGrid x:Name="gridIncludeRules"
                                           Style="{StaticResource ViewDataGrid}"
                                           ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
-                                          CellStyle="{StaticResource GridCellStyle}">
+                                          CellStyle="{StaticResource GridCellStyle}"
+                                          ToolTip="The collections that the selected collection includes.">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Included Collection" Width="*"   Binding="{Binding IncludeCollectionName}"/>
-                                        <DataGridTextColumn Header="ID"                  Width="120" Binding="{Binding IncludeCollectionID}"/>
+                                        <DataGridTextColumn Header="ID"                  Width="120" Binding="{Binding IncludeCollectionID}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The ID of the included collection."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </TabItem>
@@ -472,10 +477,11 @@
                                 <DataGrid x:Name="gridExcludeRules"
                                           Style="{StaticResource ViewDataGrid}"
                                           ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
-                                          CellStyle="{StaticResource GridCellStyle}">
+                                          CellStyle="{StaticResource GridCellStyle}"
+                                          ToolTip="The collections that the selected collection excludes.">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Excluded Collection" Width="*"   Binding="{Binding ExcludeCollectionName}"/>
-                                        <DataGridTextColumn Header="ID"                  Width="120" Binding="{Binding ExcludeCollectionID}"/>
+                                        <DataGridTextColumn Header="ID"                  Width="120" Binding="{Binding ExcludeCollectionID}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The ID of the excluded collection."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </TabItem>
@@ -503,7 +509,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBox x:Name="txtWqlCollectionId" Grid.Column="0" FontSize="12" Padding="6,4,6,4" Margin="0,0,8,0"
-                                             ToolTip="Enter the ID of one collection, then select Open by ID to load it and its query rules."
+                                             ToolTip="Enter the ID of a collection, then select Open by ID."
                                              Controls:TextBoxHelper.Watermark="Collection ID (open one collection)"/>
                                     <Button x:Name="btnOpenWqlCollection" Grid.Column="1" Content="Open by ID"
                                             Style="{StaticResource SquareInlineButtonStyle}" MinWidth="100"
@@ -519,11 +525,12 @@
                                               Background="{DynamicResource MahApps.Brushes.ThemeBackground}"
                                               Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}"
                                               VirtualizingStackPanel.IsVirtualizing="True"
-                                              VirtualizingStackPanel.VirtualizationMode="Recycling"/>
+                                              VirtualizingStackPanel.VirtualizationMode="Recycling"
+                                              ToolTip="The collection folders of the site, where you select a collection to edit its rules."/>
                                 </Border>
                             </DockPanel>
                         </TabItem>
-                        <TabItem x:Name="tabSiteQueries" ToolTip="Show the queries saved on the site. Load one into the editor, or save the editor contents as a new one."><TabItem.Header><TextBlock Text="Site Queries" Style="{StaticResource TabHeaderText}" Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}"/></TabItem.Header>
+                        <TabItem x:Name="tabSiteQueries" ToolTip="Show the queries that are saved on the site."><TabItem.Header><TextBlock Text="Site Queries" Style="{StaticResource TabHeaderText}" Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}"/></TabItem.Header>
                             <Grid Margin="4">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
@@ -543,7 +550,7 @@
                                              Controls:TextBoxHelper.Watermark="Filter saved queries..."/>
                                     <Button x:Name="btnRefreshSavedQueries" Grid.Column="1" Content="Refresh"
                                             Style="{StaticResource SquareInlineButtonStyle}" MinWidth="76"
-                                            ToolTip="Reload saved queries from the site"/>
+                                            ToolTip="Reload the saved queries from the site."/>
                                 </Grid>
                                 <DataGrid x:Name="gridSavedQueries" Grid.Row="1" Margin="0,0,0,8"
                                           Style="{StaticResource ViewDataGrid}"
@@ -551,14 +558,15 @@
                                           CellStyle="{StaticResource GridCellStyle}"
                                           AutoGenerateColumns="False" IsReadOnly="True"
                                           SelectionMode="Single" SelectionUnit="FullRow"
-                                          CanUserAddRows="False" CanUserDeleteRows="False">
+                                          CanUserAddRows="False" CanUserDeleteRows="False"
+                                          ToolTip="The WQL queries that are saved on the site.">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Saved Query" Width="*" Binding="{Binding Name}"/>
-                                        <DataGridTextColumn Header="ID" Width="86" Binding="{Binding QueryID}"/>
+                                        <DataGridTextColumn Header="ID" Width="86" Binding="{Binding QueryID}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeaderStyle}"><Setter Property="ToolTip" Value="The ID of the saved query."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
                                 <TextBox x:Name="txtSavedQueryName" Grid.Row="2" FontSize="12" Padding="6,4,6,4" Margin="0,0,0,6"
-                                         ToolTip="Enter the name that Save as New gives the query, or the new name that Update Saved applies."
+                                         ToolTip="Enter the name of the saved query to create or update."
                                          Controls:TextBoxHelper.Watermark="Saved query name"/>
                                 <TextBox x:Name="txtSavedQueryComment" Grid.Row="3" FontSize="12" Padding="6,4,6,4" Margin="0,0,0,6"
                                          MinHeight="42" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
@@ -579,16 +587,16 @@
                                 <WrapPanel Grid.Row="5" Margin="0,0,0,4">
                                     <Button x:Name="btnLoadSavedQuery" Content="Load to Editor"
                                             Style="{StaticResource SquareInlineButtonStyle}" MinWidth="112" Margin="0,0,4,4"
-                                            ToolTip="Load the selected site's WQL query into the editor"/>
+                                            ToolTip="Load the WQL of the selected saved query into the editor."/>
                                     <Button x:Name="btnSaveSiteQuery" Content="Save as New"
                                             Style="{StaticResource SquareInlineButtonStyle}" MinWidth="96" Margin="0,0,4,4"
-                                            ToolTip="Save the editor contents as a reusable site query"/>
+                                            ToolTip="Save the editor contents as a new query on the site."/>
                                     <Button x:Name="btnUpdateSiteQuery" Content="Update Saved"
                                             Style="{StaticResource SquareInlineButtonStyle}" MinWidth="102" Margin="0,0,4,4"
-                                            ToolTip="Save changes to the selected site query"/>
+                                            ToolTip="Save the changes to the selected saved query on the site."/>
                                     <Button x:Name="btnDeleteSiteQuery" Content="Delete"
                                             Style="{StaticResource SquareInlineButtonStyle}" MinWidth="76" Margin="0,0,4,4"
-                                            ToolTip="Delete the selected saved query from the site"/>
+                                            ToolTip="Delete the selected saved query from the site."/>
                                 </WrapPanel>
                             </Grid>
                         </TabItem>
@@ -620,16 +628,16 @@
                         <Border Grid.Row="2" BorderThickness="1"
                                 BorderBrush="{DynamicResource MahApps.Brushes.Gray8}"
                                 Background="{DynamicResource MahApps.Brushes.ThemeBackground}">
-                            <ListBox x:Name="lstWqlRules" ToolTip="Select a query rule of the collection to load its name and WQL into the editor." FontSize="12" BorderThickness="0"
+                            <ListBox x:Name="lstWqlRules" ToolTip="The query rules of the selected collection, which you can select to edit." FontSize="12" BorderThickness="0"
                                      Background="{DynamicResource MahApps.Brushes.ThemeBackground}"
                                      Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}"/>
                         </Border>
 
                         <TextBlock Grid.Row="3" Text="Rule Name" FontSize="11" FontWeight="Bold" Margin="0,12,0,4"/>
-                        <TextBox x:Name="txtRuleName" Grid.Row="4" FontSize="12" Padding="6,4,6,4" Height="26" ToolTip="Enter the name of the rule that Add Rule creates, or the new name that Update Rule applies."/>
+                        <TextBox x:Name="txtRuleName" Grid.Row="4" FontSize="12" Padding="6,4,6,4" Height="26" ToolTip="Enter the name of the query rule to add or to update."/>
 
                         <TextBlock Grid.Row="5" Text="Query" FontSize="11" FontWeight="Bold" Margin="0,12,0,4"/>
-                        <TextBox x:Name="txtWqlEditor" Grid.Row="6" Style="{StaticResource WqlEditorStyle}" ToolTip="Enter the WQL of the query rule. Validate Query checks it against the site."
+                        <TextBox x:Name="txtWqlEditor" Grid.Row="6" Style="{StaticResource WqlEditorStyle}" ToolTip="Enter the WQL of the query rule."
                                  Background="{DynamicResource MahApps.Brushes.ThemeBackground}"
                                  Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}"
                                  BorderThickness="1"
@@ -638,15 +646,15 @@
                         <Border Grid.Row="7" Padding="0,12,0,0">
                             <WrapPanel Orientation="Horizontal">
                                 <Button x:Name="btnValidateWql" Content="Validate Query"  Style="{StaticResource SquareInlineButtonStyle}" MinWidth="130" Margin="0,0,8,8"
-                                        ToolTip="Run the WQL of the editor on the site to check it"/>
+                                        ToolTip="Check the WQL of the editor on the site."/>
                                 <Button x:Name="btnPreviewWql"  Content="Preview Results" Style="{StaticResource SquareInlineButtonStyle}" MinWidth="130" Margin="0,0,8,8"
                                         ToolTip="Run the WQL on the SMS Provider and show the matching devices."/>
                                 <Button x:Name="btnAddRule"    Content="Add Rule"    Style="{StaticResource SquareInlineButtonStyle}" MinWidth="100" Margin="0,0,8,8"
-                                        ToolTip="Add the editor contents as a new query rule"/>
+                                        ToolTip="Add the editor contents as a query rule to the selected collection."/>
                                 <Button x:Name="btnUpdateRule" Content="Update Rule" Style="{StaticResource SquareInlineButtonStyle}" MinWidth="110" Margin="0,0,8,8"
-                                        ToolTip="Replace the selected rule's WQL with the editor contents"/>
+                                        ToolTip="Replace the selected rule with the name and the WQL of the editor."/>
                                 <Button x:Name="btnRemoveRule" Content="Remove..."   Style="{StaticResource SquareInlineButtonStyle}" MinWidth="100" Margin="0,0,8,8"
-                                        ToolTip="Delete the selected query rule"/>
+                                        ToolTip="Remove the selected query rule from the collection after you confirm."/>
                                 <TextBlock x:Name="txtWqlValidation" FontSize="12"
                                            VerticalAlignment="Center" Margin="0,4,0,12"
                                            Foreground="{DynamicResource MahApps.Brushes.Gray1}"/>
@@ -672,7 +680,8 @@
                             <DataGrid x:Name="gridOperationalTemplates"
                                       Style="{StaticResource ViewDataGrid}"
                                       ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
-                                      CellStyle="{StaticResource GridCellStyle}">
+                                      CellStyle="{StaticResource GridCellStyle}"
+                                      ToolTip="The ready-made queries that need no parameters, by category and name.">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Category" Width="120" Binding="{Binding Category}"/>
                                     <DataGridTextColumn Header="Name"     Width="*"   Binding="{Binding Name}"/>
@@ -683,7 +692,8 @@
                             <DataGrid x:Name="gridParameterizedTemplates"
                                       Style="{StaticResource ViewDataGrid}"
                                       ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
-                                      CellStyle="{StaticResource GridCellStyle}">
+                                      CellStyle="{StaticResource GridCellStyle}"
+                                      ToolTip="The templates that need parameter values, by category and name.">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Category" Width="120" Binding="{Binding Category}"/>
                                     <DataGridTextColumn Header="Name"     Width="*"   Binding="{Binding Name}"/>
@@ -701,9 +711,9 @@
                         <Border DockPanel.Dock="Bottom" Padding="0,8,0,0">
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="btnCopyToWqlEditor" Content="Copy to WQL Editor"      Style="{StaticResource SquareInlineButtonStyle}" MinWidth="160"
-                                        ToolTip="Send the expanded query to the WQL Editor view"/>
+                                        ToolTip="Copy the expanded query of the template to the WQL Editor view."/>
                                 <Button x:Name="btnApplyTemplate"   Content="Apply to Collection..."  Style="{StaticResource SquareInlineButtonStyle}" MinWidth="170"
-                                        ToolTip="Add the expanded query as a rule on a chosen collection"/>
+                                        ToolTip="Open the dialog to add the expanded query as a rule to a collection."/>
                             </StackPanel>
                         </Border>
 
@@ -744,7 +754,8 @@
                                  Background="{DynamicResource MahApps.Brushes.ThemeBackground}"
                                  Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}"
                                  BorderThickness="1"
-                                 BorderBrush="{DynamicResource MahApps.Brushes.Gray8}"/>
+                                 BorderBrush="{DynamicResource MahApps.Brushes.Gray8}"
+                                 ToolTip="The WQL of the selected template, with the parameter values filled in."/>
                     </DockPanel>
                 </Grid>
 
@@ -770,7 +781,7 @@
                                    HorizontalAlignment="Center"
                                    Margin="0,6,0,0"
                                    Foreground="{DynamicResource MahApps.Brushes.Gray1}"/>
-                        <Button x:Name="btnCancelWork" Content="Cancel" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Stop the running operation. Nothing is changed."
+                        <Button x:Name="btnCancelWork" Content="Cancel" Style="{StaticResource SquareInlineButtonStyle}" ToolTip="Stop the running operation and make no change to the site."
                                 Width="100" Height="26" Margin="0,14,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Border>
@@ -793,7 +804,8 @@
                              FontFamily="Cascadia Code, Consolas, Courier New"
                              FontSize="11"
                              BorderThickness="0"
-                             Margin="4,0,4,4"/>
+                             Margin="4,0,4,4"
+                             ToolTip="The messages that the app writes while it works."/>
                 </DockPanel>
             </Border>
 
