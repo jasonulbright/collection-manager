@@ -2128,7 +2128,7 @@ function Show-NewCollectionDialog {
     if ($script:CollectionInventoryLoaded) {
         $btnPickLimiting.ToolTip = 'Browse the loaded collection inventory to select a limiting collection.'
     } else {
-        $btnPickLimiting.ToolTip = 'Browse the collections that you opened before.'
+        $btnPickLimiting.ToolTip = 'Browse the collections that you opened before. Refresh the full inventory to browse all collections.'
     }
     if ($script:NewLimiting) {
         $txtLimiting.Text = ('{0}  ({1})' -f $script:NewLimiting.Name, $script:NewLimiting.CollectionID)
@@ -2631,7 +2631,7 @@ function Show-EditMembershipDialog {
                   Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}"
                   RowStyle="{StaticResource MemberRowStyle}" CellStyle="{StaticResource MemberCellStyle}"
                   RowHeaderWidth="0" BorderThickness="0" FontSize="11"
-                  ToolTip="The devices that are direct members of this collection.">
+                  ToolTip="The devices that are members of this collection, including members added by query or include rules.">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Name"        Width="2*" Binding="{Binding Name}"/>
                 <DataGridTextColumn Header="Resource ID"  Width="120" Binding="{Binding ResourceID}"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource MahApps.Styles.DataGridColumnHeader}"><Setter Property="ToolTip" Value="The ID that ConfigMgr gives to the device resource."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn>
@@ -2645,7 +2645,7 @@ function Show-EditMembershipDialog {
             <Button x:Name="btnAddDevice"    Content="Add Direct Member"  Style="{StaticResource DialogButton}" Margin="8,0,0,0" MinWidth="160" ToolTip="Add the device named in the box to this collection as a direct member."/>
             <Button x:Name="btnAddDeviceList" Content="Add a List..." Style="{StaticResource DialogButton}" Margin="0,0,8,0" MinWidth="112" ToolTip="Paste multiple device names, look them up, review the plan and add the resolved devices."/>
             <Button x:Name="btnRemoveSel"    Content="Remove Selected"    Style="{StaticResource DialogButton}" Margin="8,0,0,0" MinWidth="140" ToolTip="Remove the selected rows from the direct members of this collection. Asks you to confirm first."/>
-            <Button x:Name="btnReloadMembers" Content="Reload"            Style="{StaticResource DialogButton}" Margin="8,0,0,0" MinWidth="100" ToolTip="Read the direct members of this collection from the site again."/>
+            <Button x:Name="btnReloadMembers" Content="Reload"            Style="{StaticResource DialogButton}" Margin="8,0,0,0" MinWidth="100" ToolTip="Read the members of this collection from the site again."/>
         </WrapPanel>
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
