@@ -1,5 +1,15 @@
 # Changelog
 
+## [2026.12.12.0042] - 2026-12-12
+
+## 32 tooltips reworded in Collection Manager
+
+### Changed
+
+- Reword 32 tooltips so every tool says the same thing in the same words.
+- Say "dialog" in dialog button tips, and name ConfigMgr in ID column tips.
+- Add tooltips to controls that had none.
+
 ## [2026.12.10.0041] - 2026-12-10
 
 ## 4 states shown for each pasted device name before a write
