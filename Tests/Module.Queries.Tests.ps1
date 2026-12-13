@@ -429,3 +429,24 @@ Describe 'Set-SiteSavedQuery and Remove-SiteSavedQuery' {
         Should -Invoke Remove-CMQuery -ModuleName CollectionManagerCommon -Times 0 -Exactly
     }
 }
+
+Describe 'Add-SiteValueSnapshot' {
+    It 'keeps the values of a site object readable where its value provider is gone' {
+        InModuleScope CollectionManagerCommon {
+            $source = @{ Value = 'All Systems' }
+            $object = [pscustomobject]@{ PropertyNames = @('Name') }
+            $object | Add-Member -MemberType ScriptProperty -Name Name -Value { $source.Value }.GetNewClosure()
+            Add-SiteValueSnapshot -InputObject $object
+            $source.Value = $null
+            $object.Name | Should -Be 'All Systems'
+        }
+    }
+
+    It 'leaves an object without a value list unchanged' {
+        InModuleScope CollectionManagerCommon {
+            $object = [pscustomobject]@{ Name = 'x' }
+            { Add-SiteValueSnapshot -InputObject $object; Add-SiteValueSnapshot -InputObject $null } | Should -Not -Throw
+            $object.Name | Should -Be 'x'
+        }
+    }
+}

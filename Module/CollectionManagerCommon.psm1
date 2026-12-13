@@ -235,6 +235,19 @@ function Get-CollectionRuleSet {
     return ConvertTo-CollectionRuleSet -Rules $rules
 }
 
+function Add-SiteValueSnapshot {
+    # A ConfigMgr object shows its values only in a session that loaded the ConfigurationManager module.
+    # The window session does not load it, so this copies the values to the object in the background session.
+    param($InputObject)
+    if ($null -eq $InputObject) { return }
+    $names = @()
+    try { $names = @($InputObject.PropertyNames | Where-Object { $_ }) } catch { return }
+    foreach ($name in $names) {
+        try { Add-Member -InputObject $InputObject -NotePropertyName $name -NotePropertyValue $InputObject.$name -Force -ErrorAction Stop }
+        catch { Write-Log "Site value '$name' not copied: $_" -Level WARN }
+    }
+}
+
 function Get-CollectionDetail {
     <#
     .SYNOPSIS
@@ -248,6 +261,7 @@ function Get-CollectionDetail {
     if (-not $c) { return $null }
 
     $queryRules = @(Get-CMDeviceCollectionQueryMembershipRule -CollectionId $CollectionId -ErrorAction SilentlyContinue)
+    foreach ($queryRule in $queryRules) { Add-SiteValueSnapshot -InputObject $queryRule }
     $directRuleCount = 0
     $collectionRules = @()
     try { $collectionRules = @($c.CollectionRules) } catch { $null = $_ }
@@ -472,6 +486,7 @@ function New-ManagedCollection {
 
     $collection = New-CMDeviceCollection @params
     Write-Log "Created collection '$Name' (ID: $($collection.CollectionID))"
+    Add-SiteValueSnapshot -InputObject $collection
     return $collection
 }
 
