@@ -1,5 +1,18 @@
 # Changelog
 
+## [2026.12.13.0044] - 2026-12-13
+
+## New collections and query rules show in the window
+
+### Fixed
+
+- Add a new collection to the list after its creation.
+- Show the name and the query of each query rule.
+
+### Changed
+
+- Retake the guide images with the current application.
+
 ## [2026.12.12.0043] - 2026-12-12
 
 ## 1 change: an updated shared library

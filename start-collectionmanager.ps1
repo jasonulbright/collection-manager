@@ -18,7 +18,7 @@
 
 .NOTES
     ScriptName : start-collectionmanager.ps1
-    Version    : 2026.12.12.0043
+    Version    : 2026.12.13.0044
     Updated    : 2026-11-07
 #>
 
