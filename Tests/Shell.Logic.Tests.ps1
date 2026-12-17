@@ -59,9 +59,9 @@ Describe 'Test-CollectionFilterMatch' {
         )
         $matched = 0
         foreach ($r in $rows) {
-            $old = Test-CollectionFilterMatch -Row $r -Filter $Old
-            $old | Should -Be (Test-CollectionFilterMatch -Row $r -Filter $New)
-            if ($old) { $matched++ }
+            $oldResult = Test-CollectionFilterMatch -Row $r -Filter $Old
+            $oldResult | Should -Be (Test-CollectionFilterMatch -Row $r -Filter $New)
+            if ($oldResult) { $matched++ }
         }
         $matched | Should -BeIn 1, 2   # a real filter, not the default that shows every row
     }
