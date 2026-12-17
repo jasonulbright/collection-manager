@@ -37,7 +37,7 @@ Use it to find a collection, to read its rules and to create or change a collect
 ### Filter the grid
 
 1. Type text in the filter box. The grid matches the name, the ID and the comment.
-2. Select a shape in the list: **All**, **Built-in only**, **Custom only**, **Empty (zero members)** or **Has direct members**.
+2. Select a shape in the list: **All**, **Built-in Only**, **Custom Only**, **Empty (Zero Members)** or **Has Direct Members**.
 
 ![The filter text All](../images/collections-filter-text.png)
 

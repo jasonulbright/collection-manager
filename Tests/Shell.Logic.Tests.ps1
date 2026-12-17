@@ -28,24 +28,46 @@ Describe 'Get-CollectionTypeGlyph' {
 Describe 'Test-CollectionFilterMatch' {
     It 'filter "<Filter>" on <Case> gives <Expected>' -ForEach @(
         @{ Filter = 'All';                  Case = 'a custom empty row';     Row = @{ IsBuiltIn = $false; MemberCount = 0; DirectCount = 0; QueryCount = 0 }; Expected = $true }
-        @{ Filter = 'Built-in only';        Case = 'a built-in row';         Row = @{ IsBuiltIn = $true;  MemberCount = 5; DirectCount = 0; QueryCount = 0 }; Expected = $true }
-        @{ Filter = 'Built-in only';        Case = 'a custom row';           Row = @{ IsBuiltIn = $false; MemberCount = 5; DirectCount = 0; QueryCount = 0 }; Expected = $false }
-        @{ Filter = 'Custom only';          Case = 'a custom row';           Row = @{ IsBuiltIn = $false; MemberCount = 5; DirectCount = 0; QueryCount = 0 }; Expected = $true }
-        @{ Filter = 'Custom only';          Case = 'a built-in row';         Row = @{ IsBuiltIn = $true;  MemberCount = 5; DirectCount = 0; QueryCount = 0 }; Expected = $false }
-        @{ Filter = 'Empty (zero members)'; Case = 'zero members';           Row = @{ IsBuiltIn = $false; MemberCount = 0; DirectCount = 0; QueryCount = 0 }; Expected = $true }
-        @{ Filter = 'Empty (zero members)'; Case = 'one member';             Row = @{ IsBuiltIn = $false; MemberCount = 1; DirectCount = 0; QueryCount = 0 }; Expected = $false }
-        @{ Filter = 'Has direct members';   Case = 'a direct rule';          Row = @{ IsBuiltIn = $false; MemberCount = 1; DirectCount = 2; QueryCount = 0 }; Expected = $true }
-        @{ Filter = 'Has direct members';   Case = 'no direct rule';         Row = @{ IsBuiltIn = $false; MemberCount = 1; DirectCount = 0; QueryCount = 3 }; Expected = $false }
-        @{ Filter = 'Has query rules';      Case = 'a query rule';           Row = @{ IsBuiltIn = $false; MemberCount = 1; DirectCount = 0; QueryCount = 3 }; Expected = $true }
-        @{ Filter = 'Has query rules';      Case = 'no query rule';          Row = @{ IsBuiltIn = $false; MemberCount = 1; DirectCount = 2; QueryCount = 0 }; Expected = $false }
+        @{ Filter = 'Built-in Only';        Case = 'a built-in row';         Row = @{ IsBuiltIn = $true;  MemberCount = 5; DirectCount = 0; QueryCount = 0 }; Expected = $true }
+        @{ Filter = 'Built-in Only';        Case = 'a custom row';           Row = @{ IsBuiltIn = $false; MemberCount = 5; DirectCount = 0; QueryCount = 0 }; Expected = $false }
+        @{ Filter = 'Custom Only';          Case = 'a custom row';           Row = @{ IsBuiltIn = $false; MemberCount = 5; DirectCount = 0; QueryCount = 0 }; Expected = $true }
+        @{ Filter = 'Custom Only';          Case = 'a built-in row';         Row = @{ IsBuiltIn = $true;  MemberCount = 5; DirectCount = 0; QueryCount = 0 }; Expected = $false }
+        @{ Filter = 'Empty (Zero Members)'; Case = 'zero members';           Row = @{ IsBuiltIn = $false; MemberCount = 0; DirectCount = 0; QueryCount = 0 }; Expected = $true }
+        @{ Filter = 'Empty (Zero Members)'; Case = 'one member';             Row = @{ IsBuiltIn = $false; MemberCount = 1; DirectCount = 0; QueryCount = 0 }; Expected = $false }
+        @{ Filter = 'Has Direct Members';   Case = 'a direct rule';          Row = @{ IsBuiltIn = $false; MemberCount = 1; DirectCount = 2; QueryCount = 0 }; Expected = $true }
+        @{ Filter = 'Has Direct Members';   Case = 'no direct rule';         Row = @{ IsBuiltIn = $false; MemberCount = 1; DirectCount = 0; QueryCount = 3 }; Expected = $false }
+        @{ Filter = 'Has Query Rules';      Case = 'a query rule';           Row = @{ IsBuiltIn = $false; MemberCount = 1; DirectCount = 0; QueryCount = 3 }; Expected = $true }
+        @{ Filter = 'Has Query Rules';      Case = 'no query rule';          Row = @{ IsBuiltIn = $false; MemberCount = 1; DirectCount = 2; QueryCount = 0 }; Expected = $false }
         @{ Filter = 'Something else';       Case = 'any row';                Row = @{ IsBuiltIn = $false; MemberCount = 1; DirectCount = 0; QueryCount = 0 }; Expected = $true }
         @{ Filter = '';                     Case = 'any row';                Row = @{ IsBuiltIn = $true;  MemberCount = 0; DirectCount = 0; QueryCount = 0 }; Expected = $true }
     ) {
         Test-CollectionFilterMatch -Row ([PSCustomObject]$Row) -Filter $Filter | Should -Be $Expected
     }
 
+    It 'still accepts the old sentence case label <Old> and gives the rows of <New>' -ForEach @(
+        @{ Old = 'Built-in only';        New = 'Built-in Only' }
+        @{ Old = 'Custom only';          New = 'Custom Only' }
+        @{ Old = 'Empty (zero members)'; New = 'Empty (Zero Members)' }
+        @{ Old = 'Has direct members';   New = 'Has Direct Members' }
+        @{ Old = 'Has query rules';      New = 'Has Query Rules' }
+    ) {
+        # The filter is not saved. A label in the old case (an old script, a test) still selects the same rows: the switch ignores case.
+        $rows = @(
+            [PSCustomObject]@{ IsBuiltIn = $true;  MemberCount = 0; DirectCount = 0; QueryCount = 0 }
+            [PSCustomObject]@{ IsBuiltIn = $false; MemberCount = 4; DirectCount = 2; QueryCount = 0 }
+            [PSCustomObject]@{ IsBuiltIn = $false; MemberCount = 1; DirectCount = 0; QueryCount = 3 }
+        )
+        $matched = 0
+        foreach ($r in $rows) {
+            $old = Test-CollectionFilterMatch -Row $r -Filter $Old
+            $old | Should -Be (Test-CollectionFilterMatch -Row $r -Filter $New)
+            if ($old) { $matched++ }
+        }
+        $matched | Should -BeIn 1, 2   # a real filter, not the default that shows every row
+    }
+
     It 'treats null counts as zero' {
-        Test-CollectionFilterMatch -Row ([PSCustomObject]@{ IsBuiltIn = $null; MemberCount = $null; DirectCount = $null; QueryCount = $null }) -Filter 'Empty (zero members)' | Should -BeTrue
+        Test-CollectionFilterMatch -Row ([PSCustomObject]@{ IsBuiltIn = $null; MemberCount = $null; DirectCount = $null; QueryCount = $null }) -Filter 'Empty (Zero Members)' | Should -BeTrue
     }
 }
 
@@ -55,11 +77,11 @@ Describe 'Get-CollectionFilterValue' {
         $cboCollectionFilter = [PSCustomObject]@{ SelectedItem = $null }
         Get-CollectionFilterValue | Should -Be 'All'
         $item = New-Object System.Windows.Controls.ComboBoxItem
-        $item.Content = 'Custom only'
+        $item.Content = 'Custom Only'
         $cboCollectionFilter = [PSCustomObject]@{ SelectedItem = $item }
-        Get-CollectionFilterValue | Should -Be 'Custom only'
-        $cboCollectionFilter = [PSCustomObject]@{ SelectedItem = 'Has query rules' }
-        Get-CollectionFilterValue | Should -Be 'Has query rules'
+        Get-CollectionFilterValue | Should -Be 'Custom Only'
+        $cboCollectionFilter = [PSCustomObject]@{ SelectedItem = 'Has Query Rules' }
+        Get-CollectionFilterValue | Should -Be 'Has Query Rules'
     }
 }
 
@@ -86,10 +108,10 @@ Describe 'Update-Filter' {
         @{ Text = 'prod';      Filter = 'All';                  Expected = 'MCM00001' }
         @{ Text = '  empty ';  Filter = 'All';                  Expected = 'MCM00003' }
         @{ Text = 'zzz';       Filter = 'All';                  Expected = '' }
-        @{ Text = '';          Filter = 'Built-in only';        Expected = 'SMS00001' }
-        @{ Text = '';          Filter = 'Custom only';          Expected = 'MCM00001,MCM00003' }
-        @{ Text = '';          Filter = 'Empty (zero members)'; Expected = 'MCM00003' }
-        @{ Text = 'all';       Filter = 'Custom only';          Expected = 'MCM00001' }
+        @{ Text = '';          Filter = 'Built-in Only';        Expected = 'SMS00001' }
+        @{ Text = '';          Filter = 'Custom Only';          Expected = 'MCM00001,MCM00003' }
+        @{ Text = '';          Filter = 'Empty (Zero Members)'; Expected = 'MCM00003' }
+        @{ Text = 'all';       Filter = 'Custom Only';          Expected = 'MCM00001' }
     ) {
         $txtFilter.Text = $Text
         $cboCollectionFilter.SelectedItem = $Filter
@@ -202,6 +224,16 @@ Describe 'Preferences file' {
     ) {
         Set-Content -LiteralPath $global:PrefsPath -Value $Content
         (Get-CmPreferences).SiteCode | Should -Be ''
+    }
+
+    It 'reads a preferences file that an older build wrote' {
+        # The file holds the site code, the provider, the theme and the load timeout. No label of the window is saved in it.
+        Set-Content -LiteralPath $global:PrefsPath -Value '{ "DarkMode": false, "SiteCode": "MCM", "SMSProvider": "cm01.contoso.com", "LoadTimeoutSeconds": 240 }'
+        $p = Get-CmPreferences
+        $p.DarkMode | Should -BeFalse
+        $p.SiteCode | Should -Be 'MCM'
+        $p.SMSProvider | Should -Be 'cm01.contoso.com'
+        $p.LoadTimeoutSeconds | Should -Be 240
     }
 
     It 'ignores a key it does not know' {
