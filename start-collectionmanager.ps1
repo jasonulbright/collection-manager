@@ -501,11 +501,11 @@ function Test-CollectionFilterMatch {
     param($Row, [string]$Filter)
     switch ($Filter) {
         'All'                  { return $true }
-        'Built-in only'        { return [bool]$Row.IsBuiltIn }
-        'Custom only'          { return -not [bool]$Row.IsBuiltIn }
-        'Empty (zero members)' { return ([int]$Row.MemberCount -eq 0) }
-        'Has direct members'   { return ([int]$Row.DirectCount -gt 0) }
-        'Has query rules'      { return ([int]$Row.QueryCount -gt 0) }
+        'Built-in Only'        { return [bool]$Row.IsBuiltIn }
+        'Custom Only'          { return -not [bool]$Row.IsBuiltIn }
+        'Empty (Zero Members)' { return ([int]$Row.MemberCount -eq 0) }
+        'Has Direct Members'   { return ([int]$Row.DirectCount -gt 0) }
+        'Has Query Rules'      { return ([int]$Row.QueryCount -gt 0) }
         default                { return $true }
     }
 }
@@ -1193,7 +1193,7 @@ function Invoke-ConnectSite {
 
     $btnConnect.IsEnabled = $false
     $btnRefresh.IsEnabled = $false
-    $txtProgressTitle.Text = 'Connecting to site'
+    $txtProgressTitle.Text = 'Connecting to Site'
     $txtProgressStep.Text  = 'Connecting...'
     $progressOverlay.Visibility = [System.Windows.Visibility]::Visible
     Add-LogLine ('Connect: site={0} provider={1}' -f $global:Prefs.SiteCode, $global:Prefs.SMSProvider)
@@ -1282,7 +1282,7 @@ function Invoke-Refresh {
 
     $btnConnect.IsEnabled = $false
     $btnRefresh.IsEnabled = $false
-    $txtProgressTitle.Text = 'Loading collections'
+    $txtProgressTitle.Text = 'Loading Collections'
     $txtProgressStep.Text  = 'Connecting...'
     $progressOverlay.Visibility = [System.Windows.Visibility]::Visible
     Add-LogLine ('Refresh: site={0} provider={1}' -f $global:Prefs.SiteCode, $global:Prefs.SMSProvider)
@@ -3115,7 +3115,7 @@ $btnExportCsv.Add_Click({
         return
     }
     $sfd = New-Object Microsoft.Win32.SaveFileDialog
-    $sfd.Filter = 'CSV files (*.csv)|*.csv'
+    $sfd.Filter = 'CSV Files (*.csv)|*.csv'
     $sfd.FileName = ('CollectionManager-{0}-{1}.csv' -f $info.Name, (Get-Date -Format 'yyyyMMdd-HHmmss'))
     $sfd.InitialDirectory = Resolve-CmReportsPath -ToolRoot $PSScriptRoot -Site $script:Site -Create
     if ($sfd.ShowDialog() -eq $true) {
@@ -3131,7 +3131,7 @@ $btnExportHtml.Add_Click({
         return
     }
     $sfd = New-Object Microsoft.Win32.SaveFileDialog
-    $sfd.Filter = 'HTML files (*.html)|*.html'
+    $sfd.Filter = 'HTML Files (*.html)|*.html'
     $sfd.FileName = ('CollectionManager-{0}-{1}.html' -f $info.Name, (Get-Date -Format 'yyyyMMdd-HHmmss'))
     $sfd.InitialDirectory = Resolve-CmReportsPath -ToolRoot $PSScriptRoot -Site $script:Site -Create
     if ($sfd.ShowDialog() -eq $true) {

@@ -466,4 +466,48 @@ Describe 'Titles are in Title Case (D-12)' {
         $doc = @(Get-XamlDocument -Name 'MainWindow.xaml')[0]
         @(Get-XamlTitle -Xml $doc.Xml).Count | Should -BeGreaterThan 10
     }
+
+    It 'has Title Case for every list entry, menu item and label of a XAML document in <_>' -ForEach $script:XamlSourceNames {
+        # The list entries of a combo box (the filter list), the items of a menu and the content of a label. A binding stays out.
+        $bad = foreach ($group in @(Get-XamlDocument -Name $_)) {
+            foreach ($doc in @($group)) {
+                foreach ($el in @($doc.Xml.SelectNodes('//*'))) {
+                    if ($el.LocalName -notin 'ComboBoxItem', 'MenuItem', 'ListBoxItem', 'Label') { continue }
+                    $value = $el.GetAttribute('Content')
+                    if (-not $value) { $value = $el.GetAttribute('Header') }
+                    if ($value -and $value -notmatch '^\{' -and -not (Test-TitleCase $value)) { '{0}: {1}' -f $doc.Label, $value }
+                }
+            }
+        }
+        @($bad) | Should -BeNullOrEmpty
+    }
+
+    It 'finds the filter list entries of the main window' {
+        $doc = @(Get-XamlDocument -Name 'MainWindow.xaml')[0]
+        @($doc.Xml.SelectNodes('//*[local-name()="ComboBoxItem"]')).Count | Should -BeGreaterThan 5
+    }
+
+    It 'has Title Case for every title, label and file type that the script sets from code' {
+        # Text that the script gives to a control or a dialog: a button, a header, a progress title, a dialog title ( -Title ) and the
+        # file type of a save dialog. A message, a status and a tooltip are sentences and stay out.
+        $text = [IO.File]::ReadAllText((Join-Path $script:Root 'start-collectionmanager.ps1'))
+        $found = New-Object System.Collections.Generic.List[string]
+        foreach ($m in [regex]::Matches($text, "(?m)\.(?:Content|Header|Title)\s*=\s*'([^']+)'")) { $found.Add($m.Groups[1].Value) }
+        foreach ($m in [regex]::Matches($text, "(?m)\btxtProgressTitle\.Text\s*=\s*'([^']+)'")) { $found.Add($m.Groups[1].Value) }
+        foreach ($m in [regex]::Matches($text, "(?m)\s-Title\s+'([^']+)'")) { $found.Add($m.Groups[1].Value) }
+        foreach ($m in [regex]::Matches($text, "(?m)\.Filter\s*=\s*'([^|']+)\|")) { $found.Add(($m.Groups[1].Value -replace '\s*\(.*$', '')) }
+        $found.Count | Should -BeGreaterThan 20
+        $bad = @($found | Where-Object { $_ -notmatch '^\{' -and -not (Test-TitleCase $_) } | Sort-Object -Unique)
+        $bad | Should -BeNullOrEmpty
+    }
+
+    It 'names every filter list entry in the filter logic with the same text' {
+        # A list entry that the logic does not know would show every row. The case of the text must also be the same.
+        $doc = @(Get-XamlDocument -Name 'MainWindow.xaml')[0]
+        $entries = @($doc.Xml.SelectNodes('//*[local-name()="ComboBoxItem"]') | ForEach-Object { $_.GetAttribute('Content') } | Where-Object { $_ -and $_ -ne 'All' })
+        $text = [IO.File]::ReadAllText((Join-Path $script:Root 'start-collectionmanager.ps1'))
+        $entries.Count | Should -BeGreaterThan 4
+        foreach ($entry in $entries) { $text | Should -Match ('(?m)^\s*' + [regex]::Escape("'$entry'") + '\s*\{') }
+    }
+
 }
