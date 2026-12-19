@@ -298,7 +298,7 @@
                 <StackPanel>
                     <TextBlock x:Name="txtModuleTitle" Text="Collections" FontSize="18" FontWeight="SemiBold"/>
                     <TextBlock x:Name="txtModuleSubtitle"
-                               Text="Connect for query and collection work. Refresh loads the full collection inventory."
+                               Text="Connect to the site for collection and query actions. Refresh loads the full collection inventory."
                                FontSize="11"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource MahApps.Brushes.Gray1}"

@@ -6,6 +6,10 @@
 
 - Write the filter list entries, the progress titles and the save dialog file types in Title Case. The filter is not saved and nothing the app creates changes.
 
+### Fixed
+
+- Show the same page subtitle of the Collections view when the window opens and after a view change.
+
 ## [2026.12.13.0044] - 2026-12-13
 
 ## New collections and query rules show in the window
