@@ -314,7 +314,7 @@ $toggleTheme.Add_Toggled({
 # View switching.
 # =============================================================================
 $script:ViewMeta = @{
-    'Collections' = @{ Title = 'Collections'; Subtitle = 'Connect to the site for collection and query actions. Refresh loads the full collection inventory.' }
+    'Collections' = @{ Title = 'Collections'; Subtitle = 'Connect for query and collection work. Refresh loads the full collection inventory.' }
     'WQL Editor'  = @{ Title = 'WQL Editor';  Subtitle = 'Open one collection by ID, load saved site queries, or refresh the full inventory. Connect to validate and edit WQL.' }
     'Templates'   = @{ Title = 'Templates';   Subtitle = '238 ready-made operational queries plus 20 parameterized templates. Apply to a collection or copy into the WQL Editor.' }
 }
