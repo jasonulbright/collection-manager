@@ -41,7 +41,7 @@ The AppPackager Suite launcher chooses the site. The tool keeps its site setting
 
 The shell uses a sidebar layout with three views and an Options dialog:
 
-- **Collections** -- master-detail grid of every device collection: Name, ID, Member Count, Limiting Collection, Refresh Type, Comment. Detail panel tabs: Properties, Direct Members, Query Rules, Include Rules, Exclude Rules. Filter by membership shape (Built-in / Custom / Empty / Has Direct Members / Has Query Rules) or free text.
+- **Collections** -- master-detail grid of every device collection: Name, ID, Member Count, Limiting Collection, Refresh Type, Comment. Detail panel tabs: Properties, Direct Members, Query Rules, Include Rules, Exclude Rules. Filter by membership shape (Built-in Only / Custom Only / Empty (Zero Members) / Has Direct Members / Has Query Rules) or free text.
 - **WQL Editor** -- open one collection by ID or use the tree after a full refresh. Select a rule, edit the WQL in the monospace editor, select **Validate Query** to check the syntax by using `Invoke-CMWmiQuery`, and select **Preview Results** to see how many devices match. Select **Add Rule**, **Update Rule**, or **Remove...** to change the rules.
 - The WQL Editor's **Site Queries** tab lists queries already saved in the Configuration Manager site. Load one into the editor, save a new reusable query, update the selected saved query, or delete it from the site.
 - **Templates** -- two tabs (Operational, Parameterized). Select a template; for parameterized ones, fill in the parameters and watch the expanded WQL update live. Then **Copy to WQL Editor** for hand-tuning, or **Apply to Collection** to push the rule onto a target collection.
