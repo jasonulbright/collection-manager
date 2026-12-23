@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Stop the rules load first when the connection changes in Options.
+- Reset the rules index as a synchronized table after a connection change.
+- Expand template placeholders in one pass, so a value cannot add a placeholder.
+
 ## [2026.12.19.0045] - 2026-12-19
 
 ## The Collections subtitle stays the same after a view change
