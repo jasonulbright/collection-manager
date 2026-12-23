@@ -1107,10 +1107,8 @@ function Update-TemplateExpandedQuery {
         foreach ($r in $script:CurrentTemplateRow) {
             $values[[string]$r.Placeholder] = [string]$r.Value
         }
-        $expanded = [string]$tpl.Query
-        foreach ($k in $values.Keys) {
-            $expanded = $expanded.Replace($k, $values[$k])
-        }
+        # One pass: a value that holds another placeholder is not expanded again.
+        $expanded = Expand-TemplateParameters -QueryTemplate ([string]$tpl.Query) -ParameterValues $values
         $script:CurrentTemplateExpanded = $expanded
     }
     $txtTemplateExpandedQuery.Text = $script:CurrentTemplateExpanded
@@ -3310,6 +3308,7 @@ function Show-OptionsDialog {
         Sync-FooterSite
 
         if ($connectionChanged) {
+            Stop-RulesLoad
             Dispose-BgWork
             Close-SuiteBgRunspace -Runspace $script:BgRunspace
     Close-SuiteBgRunspace -Runspace $script:MemberRunspace
@@ -3321,7 +3320,7 @@ function Show-OptionsDialog {
             $script:CollectionInventoryLoaded = $false
             $script:Collections       = @()
             $script:RawCollections    = @()
-            $script:CollectionRulesIndex = @{}
+            $script:CollectionRulesIndex = [hashtable]::Synchronized(@{})
             $script:Folders           = @()
             $script:FolderById        = @{}
             $script:LastRefreshTime   = $null
