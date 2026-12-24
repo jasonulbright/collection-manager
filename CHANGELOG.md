@@ -13,6 +13,8 @@
 - Stop the rules load first when the connection changes in Options.
 - Reset the rules index as a synchronized table after a connection change.
 - Expand template placeholders in one pass, so a value cannot add a placeholder.
+- Keep a lone minus or plus sign in a CSV cell without a quote.
+- Show only the write error when a CSV export path has an illegal character.
 
 ## [2026.12.19.0045] - 2026-12-19
 
