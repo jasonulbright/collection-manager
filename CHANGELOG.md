@@ -2,8 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Put a quote before a CSV cell that starts like a formula.
+- Replace the CSV file in one step, so an interrupted export keeps the old file.
+
 ### Fixed
 
+- Restart the tool correctly when its folder name has a space.
 - Stop the rules load first when the connection changes in Options.
 - Reset the rules index as a synchronized table after a connection change.
 - Expand template placeholders in one pass, so a value cannot add a placeholder.
