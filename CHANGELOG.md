@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [2026.12.24.0046] - 2026-12-24
+
+## 8 fixes for CSV export, template values and the connection change
+
 ### Changed
 
 - Put a quote before a CSV cell that starts like a formula.
