@@ -49,6 +49,8 @@ Use it to find a collection, to read its rules and to create or change a collect
 2. In the Save As dialog, keep the name or type a new name. The folder is the `reports` folder of the site, for example `%LOCALAPPDATA%\AppPackagerData\sites\AB1\tools\collection-manager\reports`. With no site chosen, it is `Reports` beside the script. The name is `CollectionManager-Collections-<date>-<time>`.
 3. Select **Save**. The log shows `Exported CSV:` and the path.
 
+In a CSV file, a text value that a spreadsheet reads as a formula gets a single quote in front of it. A number, such as `-5`, stays as it is. The tool writes the file as UTF-8 and replaces an old file in one step, so an interrupted export keeps the old file.
+
 ![The window after an export](../images/collections-exported.png)
 
 ### Create a collection
