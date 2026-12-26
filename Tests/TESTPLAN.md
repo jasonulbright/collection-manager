@@ -27,6 +27,14 @@ Window tests: `Window.Tests.ps1` opens a window only when `SUITE_ALLOW_WINDOW_TE
 | View data | `RulesLoad.View.Tests.ps1`, `ListViews.View.Tests.ps1` | The rows that reach the controls, counted on real WPF controls that are not shown. The rules pass: a site fake that returns no rules for a lazy read, `Get-CollectionRuleSet`, the rules index, then the rule grids, the rule counts and the WQL Editor rule list. The saved site queries grid (none, one, many, filter, failed read). The shipped templates in the two template grids |
 | Lab | `Lab/Invoke-CollectionLab.ps1` | ZZTEST- collections and one ZZTEST- saved query on CM01: create, copy, properties, member, query rules (including a refused update), include, exclude, evaluate, built-in protection, WhatIf, remove. Checks that no other collection changed |
 
+## Tests added on 2026-12-23 and after
+
+The counts at the top do not include these files.
+
+| File | What it covers |
+|---|---|
+| `Q274.Guard.Tests.ps1` | One-pass template expansion and the connection change in Options |
+
 ## Defects found
 
 | # | What | Fix |
